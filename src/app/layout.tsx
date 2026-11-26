@@ -16,16 +16,39 @@ const bodyFont = Montserrat({
   display: "swap",
 });
 
+const pageTitle = `${siteConfig.name} | ${siteConfig.tagline}`;
+const shareImage = {
+  url: "/images/og-image.jpg",
+  width: 1200,
+  height: 630,
+  alt: `Logo de ${siteConfig.name}`,
+};
+
 export const metadata: Metadata = {
-  title: `${siteConfig.name} | ${siteConfig.tagline}`,
+  metadataBase: new URL(siteConfig.url),
+  title: pageTitle,
   description: siteConfig.description,
   icons: { icon: "/images/logo.png" },
+  openGraph: {
+    type: "website",
+    locale: "es_CR",
+    siteName: siteConfig.name,
+    title: pageTitle,
+    description: siteConfig.description,
+    images: [shareImage],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: pageTitle,
+    description: siteConfig.description,
+    images: [shareImage.url],
+  },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="es" className={`${displayFont.variable} ${bodyFont.variable}`}>
-      <body>{children}</body>
+      <body suppressHydrationWarning>{children}</body>
     </html>
   );
 }

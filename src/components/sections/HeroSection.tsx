@@ -11,14 +11,14 @@ export function HeroSection() {
   return (
     <section id="equipo" className="relative scroll-mt-20 overflow-hidden bg-brown text-cream">
       <Image
-        src="/images/hero-bg.jpg"
+        src="/images/hero-bg.webp"
         alt=""
         fill
         priority
         sizes="100vw"
         className="object-cover"
       />
-      <div className="absolute inset-0 bg-gradient-to-b from-brown/70 via-brown/85 to-brown" aria-hidden="true" />
+      <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-brown/70 to-brown" aria-hidden="true" />
 
       <Container className="relative grid items-center gap-12 pb-[clamp(140px,16vw,200px)] pt-[clamp(56px,8vw,96px)] lg:grid-cols-2 lg:gap-16">
         <div className="flex flex-col gap-8">

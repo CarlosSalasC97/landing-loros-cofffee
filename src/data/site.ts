@@ -4,7 +4,11 @@ import type { NavLink } from "@/types";
  * Datos generales del negocio. Los valores entre corchetes son
  * marcadores que hay que reemplazar por la información real.
  */
+const DEFAULT_SITE_URL = "http://localhost:3000";
+
 export const siteConfig = {
+  /** Define NEXT_PUBLIC_SITE_URL con el dominio real al publicar; las vistas previas (Open Graph) lo necesitan. */
+  url: process.env.NEXT_PUBLIC_SITE_URL ?? DEFAULT_SITE_URL,
   name: "Loro's Coffee",
   tagline: "Café de especialidad",
   description:
