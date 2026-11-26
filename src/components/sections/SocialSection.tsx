@@ -5,7 +5,7 @@ import { socialProfiles } from "@/data/social";
 
 export function SocialSection() {
   return (
-    <Section id="redes" tone="green">
+    <Section id="redes" tone="green" nextTone="black">
       <SectionHeading
         align="center"
         title="Síguenos"

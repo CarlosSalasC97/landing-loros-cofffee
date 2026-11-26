@@ -15,8 +15,8 @@ export const siteConfig = {
     international: "50683204403",
     defaultMessage: "¡Hola Loro's Coffee! Quisiera hacer una consulta.",
   },
-  address: "[Dirección de la cafetería]",
-  hours: "[Días y horario de atención]",
+  address: "Detrás de la Escuela Central de Río Claro, Puntarenas",
+  hours: "Lunes a sábado, de 11:00 a. m. a 9:00 p. m.",
   mapsEmbedUrl: "https://www.google.com/maps?q=8.6778534,-83.0632863&z=17&output=embed",
   mapsUrl: "https://www.google.com/maps/place/Loro's+Coffee/@8.6778534,-83.0658612,861m/data=!3m2!1e3!4b1!4m6!3m5!1s0x8fa44ffa2a8a9e3d:0xa70568f652c4817f!8m2!3d8.6778534!4d-83.0632863!16s%2Fg%2F11nvjkvl1s",
 } as const;

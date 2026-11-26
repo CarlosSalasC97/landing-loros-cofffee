@@ -1,10 +1,11 @@
 import Image from "next/image";
-import { TeamMemberCard } from "@/components/cards/TeamMemberCard";
+import { FamilyPortraitCard } from "@/components/cards/FamilyPortraitCard";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Container } from "@/components/ui/Container";
 import { SectionHeading } from "@/components/ui/SectionHeading";
+import { WaveDivider } from "@/components/ui/WaveDivider";
 import { siteConfig } from "@/data/site";
-import { teamMembers } from "@/data/team";
+import { familyPortrait } from "@/data/team";
 
 export function HeroSection() {
   return (
@@ -17,32 +18,27 @@ export function HeroSection() {
         sizes="100vw"
         className="object-cover"
       />
-      <div className="absolute inset-0 bg-brown/[0.78]" aria-hidden="true" />
+      <div className="absolute inset-0 bg-gradient-to-b from-brown/70 via-brown/85 to-brown" aria-hidden="true" />
 
-      <Container className="relative flex flex-col items-center gap-8 py-[clamp(72px,10vw,112px)]">
-        <SectionHeading
-          as="h1"
-          align="center"
-          eyebrow={siteConfig.tagline}
-          title="Café hecho con calma, por gente que lo ama"
-          description="Tostamos en casa cada semana, en lotes pequeños, y preparamos cada taza a mano. Somos un equipo de baristas, tostadores y reposteros que quiere que tu café sea el mejor momento del día."
-        />
-
-        <div className="flex flex-wrap justify-center gap-3">
-          <ButtonLink href="#catalogo">Ver catálogo</ButtonLink>
-          <ButtonLink href="#contacto" variant="outline">
-            Visítanos
-          </ButtonLink>
+      <Container className="relative grid items-center gap-12 pb-[clamp(140px,16vw,200px)] pt-[clamp(56px,8vw,96px)] lg:grid-cols-2 lg:gap-16">
+        <div className="flex flex-col gap-8">
+          <SectionHeading
+            as="h1"
+            eyebrow={siteConfig.tagline}
+            title="Hecho en familia, con mucho cariño"
+            description="Loro's Coffee es un negocio familiar de Río Claro. Preparamos cada crepa, malteada y café al momento, para que vivas tu momento más delicioso con nosotros."
+          />
+          <div className="flex flex-wrap gap-3">
+            <ButtonLink href="#catalogo">Ver catálogo</ButtonLink>
+            <ButtonLink href="#contacto" variant="outline">
+              Visítanos
+            </ButtonLink>
+          </div>
         </div>
 
-        <ul className="mt-6 flex w-full flex-wrap justify-center gap-5" aria-label="Nuestro equipo">
-          {teamMembers.map((member) => (
-            <li key={member.id} className="max-w-[260px] flex-[1_1_150px]">
-              <TeamMemberCard member={member} />
-            </li>
-          ))}
-        </ul>
+        <FamilyPortraitCard portrait={familyPortrait} />
       </Container>
+      <WaveDivider nextTone="cream" />
     </section>
   );
 }

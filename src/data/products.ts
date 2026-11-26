@@ -2,53 +2,48 @@ import type { CategoryOption, Product } from "@/types";
 
 export const categoryOptions: CategoryOption[] = [
   { id: "todos", label: "Todo" },
-  { id: "bebidas", label: "Bebidas" },
-  { id: "granos", label: "Granos" },
-  { id: "reposteria", label: "Repostería" },
+  { id: "crepas", label: "Crepas" },
+  { id: "malteadas", label: "Malteadas" },
+  { id: "cafe", label: "Café" },
 ];
 
 /** Agrega `price` (en colones) a cada producto cuando tengas los precios. */
 export const products: Product[] = [
   {
-    id: "espresso",
-    name: "Espresso",
-    description: "Corto e intenso, de nuestro tueste de la casa.",
-    category: "bebidas",
-    image: { src: "/images/products/espresso.jpg", alt: "Taza de espresso" },
+    id: "crepa-helado",
+    name: "Crepa con helado",
+    description:
+      "Crujiente por fuera, cremosa por dentro. Elige relleno de Nutella o leche condensada, con chantilly, chocolate y chispitas de colores.",
+    category: "crepas",
+    image: { src: "/images/menu/crepa-helado.jpg", alt: "Crepa con bola de helado, chantilly y chocolate" },
   },
   {
-    id: "cappuccino",
-    name: "Cappuccino",
-    description: "Espresso con leche texturizada y espuma suave.",
-    category: "bebidas",
-    image: { src: "/images/products/cappuccino.jpg", alt: "Cappuccino con espuma" },
+    id: "crepa-fresa-banano",
+    name: "Crepa de fresa y banano",
+    description:
+      "Hecha al momento con fresa y banano frescos. Relleno de Nutella o leche condensada; toppings de maní, almendras o chispitas.",
+    category: "crepas",
+    image: { src: "/images/menu/crepa-fresa-banano.jpg", alt: "Crepas con fresa, banano y chantilly" },
   },
   {
-    id: "chorreado",
-    name: "Chorreado",
-    description: "Método tradicional costarricense, filtrado lento.",
-    category: "bebidas",
-    image: { src: "/images/products/chorreado.jpg", alt: "Café chorreado" },
+    id: "malteada-fresa",
+    name: "Malteada de fresa",
+    description: "Dulce, cremosa y perfecta: pura fresa, con chantilly y chispitas de colores.",
+    category: "malteadas",
+    image: { src: "/images/menu/malteada-fresa.jpg", alt: "Malteada de fresa con chantilly" },
   },
   {
-    id: "cafe-grano",
-    name: "Café en grano 340 g",
-    description: "Tueste medio con notas de chocolate y caramelo.",
-    category: "granos",
-    image: { src: "/images/products/cafe-grano.jpg", alt: "Bolsa de café en grano" },
+    id: "malteada-oreo",
+    name: "Malteada de Oreo",
+    description: "Galleta Oreo, chocolate y crema batida en cada sorbo.",
+    category: "malteadas",
+    image: { src: "/images/menu/malteada-oreo.jpg", alt: "Malteada de Oreo con crema batida y chocolate" },
   },
   {
-    id: "cafe-molido",
-    name: "Café molido 340 g",
-    description: "Molido a tu gusto: espresso, prensa o chorreador.",
-    category: "granos",
-    image: { src: "/images/products/cafe-molido.jpg", alt: "Bolsa de café molido" },
-  },
-  {
-    id: "croissant",
-    name: "Croissant de mantequilla",
-    description: "Horneado cada mañana en nuestra cocina.",
-    category: "reposteria",
-    image: { src: "/images/products/croissant.jpg", alt: "Croissant recién horneado" },
+    id: "cafe-frio",
+    name: "Café frío",
+    description: "Café helado con crema, preparado al momento y listo para llevar.",
+    category: "cafe",
+    image: { src: "/images/menu/cafe-frio.jpg", alt: "Café frío con crema en vaso para llevar" },
   },
 ];

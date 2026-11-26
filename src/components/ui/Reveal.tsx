@@ -8,7 +8,7 @@ interface RevealProps {
   className?: string;
 }
 
-const VISIBILITY_THRESHOLD = 0.12;
+const TRIGGER_MARGIN = "0px 0px -80px 0px";
 const baseClasses =
   "transition duration-700 ease-out motion-reduce:translate-y-0 motion-reduce:opacity-100 motion-reduce:transition-none";
 
@@ -29,7 +29,7 @@ export function Reveal({ children, className }: RevealProps) {
         setIsVisible(true);
         observer.disconnect();
       },
-      { threshold: VISIBILITY_THRESHOLD },
+      { rootMargin: TRIGGER_MARGIN },
     );
 
     observer.observe(element);

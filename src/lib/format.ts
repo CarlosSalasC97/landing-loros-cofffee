@@ -4,8 +4,6 @@ const colonFormatter = new Intl.NumberFormat("es-CR", {
   maximumFractionDigits: 0,
 });
 
-export const PRICE_ON_REQUEST = "Consultar precio";
-
-export function formatPrice(amount?: number): string {
-  return amount === undefined ? PRICE_ON_REQUEST : colonFormatter.format(amount);
+export function formatPrice(amount: number): string {
+  return colonFormatter.format(amount);
 }

@@ -8,14 +8,12 @@ export interface NavLink {
   href: string;
 }
 
-export interface TeamMember {
-  id: string;
-  name: string;
-  role: string;
+export interface FamilyPortrait {
   photo: ImageAsset;
+  caption: string;
 }
 
-export type ProductCategory = "bebidas" | "granos" | "reposteria";
+export type ProductCategory = "crepas" | "malteadas" | "cafe";
 
 export interface CategoryOption {
   id: ProductCategory | "todos";
@@ -27,7 +25,7 @@ export interface Product {
   name: string;
   description: string;
   category: ProductCategory;
-  /** Precio en colones. Si no se define, la tarjeta muestra "Consultar precio". */
+  /** Precio en colones. Si no se define, la tarjeta ofrece cotizar por WhatsApp. */
   price?: number;
   image: ImageAsset;
 }

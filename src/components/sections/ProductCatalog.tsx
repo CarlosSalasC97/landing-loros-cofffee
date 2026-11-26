@@ -11,6 +11,9 @@ interface ProductCatalogProps {
   categories: CategoryOption[];
 }
 
+const productItemClasses =
+  "w-full sm:w-[calc(50%-12px)] lg:w-[calc(25%-18px)]";
+
 export function ProductCatalog({ products, categories }: ProductCatalogProps) {
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>("todos");
 
@@ -33,9 +36,9 @@ export function ProductCatalog({ products, categories }: ProductCatalogProps) {
         ))}
       </div>
 
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-6">
+      <ul className="flex flex-wrap justify-center gap-6">
         {visibleProducts.map((product) => (
-          <li key={product.id}>
+          <li key={product.id} className={productItemClasses}>
             <ProductCard product={product} />
           </li>
         ))}
