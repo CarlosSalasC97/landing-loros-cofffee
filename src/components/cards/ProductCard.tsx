@@ -1,0 +1,30 @@
+import Image from "next/image";
+import { formatPrice } from "@/lib/format";
+import type { Product } from "@/types";
+
+interface ProductCardProps {
+  product: Product;
+}
+
+export function ProductCard({ product }: ProductCardProps) {
+  return (
+    <article className="flex flex-col overflow-hidden rounded-card border border-cream-dark bg-white transition duration-200 hover:-translate-y-1 hover:shadow-[0_12px_28px_rgba(62,20,10,0.12)]">
+      <div className="relative aspect-[4/3]">
+        <Image
+          src={product.image.src}
+          alt={product.image.alt}
+          fill
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 360px"
+          className="object-cover"
+        />
+      </div>
+      <div className="flex flex-col gap-2 px-5 pb-[22px] pt-[18px]">
+        <div className="flex flex-col gap-1">
+          <h3 className="text-xl text-brown">{product.name}</h3>
+          <span className="text-sm font-bold text-red">{formatPrice(product.price)}</span>
+        </div>
+        <p className="text-sm text-muted">{product.description}</p>
+      </div>
+    </article>
+  );
+}

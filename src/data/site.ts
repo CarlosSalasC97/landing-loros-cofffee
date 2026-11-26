@@ -1,0 +1,29 @@
+import type { NavLink } from "@/types";
+
+/**
+ * Datos generales del negocio. Los valores entre corchetes son
+ * marcadores que hay que reemplazar por la información real.
+ */
+export const siteConfig = {
+  name: "Loro's Coffee",
+  tagline: "Café de especialidad",
+  description:
+    "Café de especialidad tostado en casa y preparado a mano por un equipo que ama lo que hace.",
+  whatsapp: {
+    display: "8320-4403",
+    /** Número completo con código de país (Costa Rica: 506). */
+    international: "50683204403",
+    defaultMessage: "¡Hola Loro's Coffee! Quisiera hacer una consulta.",
+  },
+  address: "[Dirección de la cafetería]",
+  hours: "[Días y horario de atención]",
+  mapsEmbedUrl: "https://www.google.com/maps?q=8.6778534,-83.0632863&z=17&output=embed",
+  mapsUrl: "https://www.google.com/maps/place/Loro's+Coffee/@8.6778534,-83.0658612,861m/data=!3m2!1e3!4b1!4m6!3m5!1s0x8fa44ffa2a8a9e3d:0xa70568f652c4817f!8m2!3d8.6778534!4d-83.0632863!16s%2Fg%2F11nvjkvl1s",
+} as const;
+
+export const navLinks: NavLink[] = [
+  { label: "Nosotros", href: "#equipo" },
+  { label: "Catálogo", href: "#catalogo" },
+  { label: "Redes", href: "#redes" },
+  { label: "Contacto", href: "#contacto" },
+];
