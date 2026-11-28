@@ -6,8 +6,8 @@ export const socialProfiles: SocialProfile[] = [
   {
     network: "instagram",
     label: "Instagram",
-    handle: "@loroscoffee",
-    url: "https://www.instagram.com/loroscoffee",
+    handle: "@loros_coffe",
+    url: "https://www.instagram.com/loros_coffe",
     ctaLabel: "Seguir",
     embeds: [
       { src: buildInstagramReelEmbedUrl("De49LITN9yy"), title: "Reel 1 de Instagram" },
