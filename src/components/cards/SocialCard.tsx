@@ -23,6 +23,7 @@ export function SocialCard({ profile }: SocialCardProps) {
     <article
       className={cn(
         hasVideos ? "basis-full" : "flex-[1_1_420px]",
+        "min-w-0 max-w-full",
         "flex flex-col gap-[18px] rounded-card p-6",
         networkClasses[profile.network],
       )}
