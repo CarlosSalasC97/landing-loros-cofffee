@@ -17,11 +17,13 @@ const networkClasses: Record<SocialProfile["network"], string> = {
 export function SocialCard({ profile }: SocialCardProps) {
   const Icon = socialIcons[profile.network];
   const isVertical = profile.network === "tiktok";
+  const hasVideos = profile.tiktokVideoIds !== undefined;
 
   return (
     <article
       className={cn(
-        "flex flex-[1_1_420px] flex-col gap-[18px] rounded-card p-6",
+        hasVideos ? "basis-full" : "flex-[1_1_420px]",
+        "flex flex-col gap-[18px] rounded-card p-6",
         networkClasses[profile.network],
       )}
     >
@@ -40,16 +42,16 @@ export function SocialCard({ profile }: SocialCardProps) {
           {profile.ctaLabel}
         </ButtonLink>
       </header>
-      {profile.tiktokVideoIds ? (
-        <ul className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2">
-          {profile.tiktokVideoIds.map((videoId, index) => (
-            <li key={videoId} className="shrink-0 snap-center">
+      {hasVideos ? (
+        <ul className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 lg:justify-center">
+          {profile.tiktokVideoIds!.map((videoId, index) => (
+            <li key={videoId} className="aspect-[300/560] w-[min(300px,80vw)] shrink-0 snap-center">
               <iframe
                 src={buildTikTokEmbedUrl(videoId)}
                 title={`Video ${index + 1} de TikTok`}
                 allowFullScreen
                 scrolling="no"
-                className="h-[560px] w-[300px] rounded-photo border-0 bg-black"
+                className="h-full w-full rounded-photo border-0 bg-black"
               />
             </li>
           ))}
