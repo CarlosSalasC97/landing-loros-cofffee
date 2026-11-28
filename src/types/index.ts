@@ -34,13 +34,16 @@ export interface Product {
 
 export type SocialNetwork = "instagram" | "tiktok";
 
+export interface SocialEmbed {
+  src: string;
+  title: string;
+}
+
 export interface SocialProfile {
   network: SocialNetwork;
   label: string;
   handle: string;
   url: string;
   ctaLabel: string;
-  previews: ImageAsset[];
-  /** IDs de videos de TikTok (el número al final de la URL del video). Si existen, reemplazan a las previews. */
-  tiktokVideoIds?: string[];
+  embeds: SocialEmbed[];
 }
