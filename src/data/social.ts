@@ -20,8 +20,9 @@ export const socialProfiles: SocialProfile[] = [
     network: "tiktok",
     label: "TikTok",
     handle: "@loroscoffee",
-    url: "https://www.tiktok.com/",
+    url: "https://www.tiktok.com/@loroscoffee",
     ctaLabel: "Ver videos",
-    previews: buildPreviews("tiktok", 3),
+    previews: [],
+    tiktokVideoIds: ["7711078175689706759", "7705205947374914823", "7695969556619218183"],
   },
 ];

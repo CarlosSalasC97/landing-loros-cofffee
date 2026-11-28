@@ -10,7 +10,7 @@ export interface NavLink {
 
 export interface FamilyPortrait {
   photo: ImageAsset;
-  caption: string;
+  caption?: string;
   /** ID del reel de Instagram (lo que va después de /reel/ en la URL). Si existe, reemplaza a la foto. */
   instagramReelId?: string;
 }
@@ -41,4 +41,6 @@ export interface SocialProfile {
   url: string;
   ctaLabel: string;
   previews: ImageAsset[];
+  /** IDs de videos de TikTok (el número al final de la URL del video). Si existen, reemplazan a las previews. */
+  tiktokVideoIds?: string[];
 }

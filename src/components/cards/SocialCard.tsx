@@ -2,6 +2,7 @@ import Image from "next/image";
 import { socialIcons } from "@/components/icons";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { cn } from "@/lib/cn";
+import { buildTikTokEmbedUrl } from "@/lib/tiktok";
 import type { SocialProfile } from "@/types";
 
 interface SocialCardProps {
@@ -39,25 +40,41 @@ export function SocialCard({ profile }: SocialCardProps) {
           {profile.ctaLabel}
         </ButtonLink>
       </header>
-      <ul className="grid grid-cols-3 gap-2">
-        {profile.previews.map((preview) => (
-          <li
-            key={preview.src}
-            className={cn(
-              "relative overflow-hidden rounded-photo",
-              isVertical ? "aspect-[9/16]" : "aspect-square",
-            )}
-          >
-            <Image
-              src={preview.src}
-              alt={preview.alt}
-              fill
-              sizes="(max-width: 900px) 30vw, 160px"
-              className="object-cover"
-            />
-          </li>
-        ))}
-      </ul>
+      {profile.tiktokVideoIds ? (
+        <ul className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2">
+          {profile.tiktokVideoIds.map((videoId, index) => (
+            <li key={videoId} className="shrink-0 snap-center">
+              <iframe
+                src={buildTikTokEmbedUrl(videoId)}
+                title={`Video ${index + 1} de TikTok`}
+                allowFullScreen
+                scrolling="no"
+                className="h-[560px] w-[300px] rounded-photo border-0 bg-black"
+              />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <ul className="grid grid-cols-3 gap-2">
+          {profile.previews.map((preview) => (
+            <li
+              key={preview.src}
+              className={cn(
+                "relative overflow-hidden rounded-photo",
+                isVertical ? "aspect-[9/16]" : "aspect-square",
+              )}
+            >
+              <Image
+                src={preview.src}
+                alt={preview.alt}
+                fill
+                sizes="(max-width: 900px) 30vw, 160px"
+                className="object-cover"
+              />
+            </li>
+          ))}
+        </ul>
+      )}
     </article>
   );
 }

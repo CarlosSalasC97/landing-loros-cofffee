@@ -49,9 +49,11 @@ export function FamilyPortraitCard({ portrait }: FamilyPortraitCardProps) {
       ) : (
         <FamilyPhoto portrait={portrait} />
       )}
-      <figcaption className="mt-3 text-center font-heading text-xl text-brown">
-        {portrait.caption}
-      </figcaption>
+      {portrait.caption && (
+        <figcaption className="mt-3 text-center font-heading text-xl text-brown">
+          {portrait.caption}
+        </figcaption>
+      )}
     </figure>
   );
 }
