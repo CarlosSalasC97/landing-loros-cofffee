@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { ChristmasGarland } from "@/components/ui/ChristmasGarland";
 import { Container } from "@/components/ui/Container";
 import { navLinks, siteConfig } from "@/data/site";
 
@@ -30,6 +31,7 @@ export function Header() {
           </ul>
         </nav>
       </Container>
+      <ChristmasGarland />
     </header>
   );
 }
