@@ -3,7 +3,7 @@
 import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
 import { createSession, deleteSession } from "@/lib/session";
-import { findUserByUsername } from "@/models/userModel";
+import { findActiveUserByUsername, registerLogin } from "@/models/userModel";
 
 export interface LoginState {
   error?: string;
@@ -28,12 +28,13 @@ export async function login(_previousState: LoginState, formData: FormData): Pro
   }
 
   try {
-    const user = await findUserByUsername(username);
+    const user = await findActiveUserByUsername(username);
     const isValidPassword = user ? await bcrypt.compare(password, user.passwordHash) : false;
     if (!user || !isValidPassword) {
       return { error: INVALID_CREDENTIALS_MESSAGE, username };
     }
-    await createSession({ userId: user.id, username: user.username });
+    await registerLogin(user.id);
+    await createSession({ userId: user.id, username: user.username, name: user.name, role: user.role });
   } catch (error) {
     console.error("Error al iniciar sesión:", error);
     return { error: SERVER_ERROR_MESSAGE, username };

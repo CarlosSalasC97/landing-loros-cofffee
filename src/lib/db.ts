@@ -1,36 +1,41 @@
 import "server-only";
-import mysql, { type Pool, type RowDataPacket } from "mysql2/promise";
+import mysql, { type Pool, type PoolOptions, type RowDataPacket } from "mysql2/promise";
 
 const CONNECTION_LIMIT = 5;
+const DEFAULT_PORT = 4000;
+
+type QueryParam = string | number | boolean | Date | null;
 
 declare global {
   var tidbPool: Pool | undefined;
 }
 
-function readDatabaseUrl(): string {
-  const databaseUrl = process.env.DATABASE_URL;
-  if (!databaseUrl) {
-    throw new Error("Falta la variable de entorno DATABASE_URL con la cadena de conexión de TiDB.");
+function requireEnv(name: string): string {
+  const value = process.env[name];
+  if (!value) {
+    throw new Error(`Falta la variable de entorno ${name} para conectar con TiDB.`);
   }
-  return databaseUrl;
+  return value;
 }
 
-function createPool(): Pool {
-  return mysql.createPool({
-    uri: readDatabaseUrl(),
+function buildPoolOptions(): PoolOptions {
+  return {
+    host: requireEnv("DB_HOST"),
+    port: Number(process.env.DB_PORT ?? DEFAULT_PORT),
+    user: requireEnv("DB_USERNAME"),
+    password: requireEnv("DB_PASSWORD"),
+    database: requireEnv("DB_DATABASE"),
     connectionLimit: CONNECTION_LIMIT,
     // TiDB Cloud Serverless rechaza conexiones sin TLS.
     ssl: { minVersion: "TLSv1.2", rejectUnauthorized: true },
-  });
+  };
 }
 
 // En desarrollo el hot reload reevalúa los módulos; guardar el pool en globalThis evita abrir conexiones nuevas en cada recarga.
 function getPool(): Pool {
-  globalThis.tidbPool ??= createPool();
+  globalThis.tidbPool ??= mysql.createPool(buildPoolOptions());
   return globalThis.tidbPool;
 }
-
-type QueryParam = string | number | boolean | Date | null;
 
 export async function query<Row extends RowDataPacket>(sql: string, params: QueryParam[] = []): Promise<Row[]> {
   const [rows] = await getPool().execute<Row[]>(sql, params);

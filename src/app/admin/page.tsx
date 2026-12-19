@@ -32,7 +32,7 @@ export default async function AdminPage() {
       <main>
         <Container className="flex flex-col gap-3 py-16">
           <span className="text-[13px] font-bold uppercase tracking-[3px] text-orange">Panel administrativo</span>
-          <h1 className="text-[clamp(34px,5vw,46px)]">Hola, {session.username}</h1>
+          <h1 className="text-[clamp(34px,5vw,46px)]">Hola, {session.name}</h1>
           <p className="max-w-[660px] text-lg text-muted">Iniciaste sesión correctamente.</p>
         </Container>
       </main>

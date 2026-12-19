@@ -9,6 +9,8 @@ const SIGNING_ALGORITHM = "HS256";
 export interface SessionPayload {
   userId: number;
   username: string;
+  name: string;
+  role: string;
 }
 
 function getSecretKey(): Uint8Array {
