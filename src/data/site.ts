@@ -14,9 +14,9 @@ export const siteConfig = {
   description:
     "Café de especialidad tostado en casa y preparado a mano por un equipo que ama lo que hace.",
   whatsapp: {
-    display: "8320-4403",
+    display: "6361-4598",
     /** Número completo con código de país (Costa Rica: 506). */
-    international: "50683204403",
+    international: "50663614598",
     defaultMessage: "¡Hola Loro's Coffee! Quisiera hacer una consulta.",
   },
   address: "Detrás de la Escuela Central de Río Claro, Puntarenas",
