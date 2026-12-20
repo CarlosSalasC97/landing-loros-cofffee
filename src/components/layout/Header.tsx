@@ -17,7 +17,7 @@ export function Header() {
           <span className="font-heading text-xl sm:text-2xl">{siteConfig.name}</span>
         </Link>
         <nav aria-label="Navegación principal" className="w-full sm:w-auto">
-          <ul className="flex justify-between gap-x-4 sm:gap-x-7">
+          <ul className="flex flex-wrap justify-center gap-x-4 sm:justify-between sm:gap-x-7">
             {navLinks.map((link) => (
               <li key={link.href}>
                 <Link

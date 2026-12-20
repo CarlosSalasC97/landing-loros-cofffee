@@ -1,5 +1,5 @@
 import "server-only";
-import mysql, { type Pool, type PoolOptions, type RowDataPacket } from "mysql2/promise";
+import mysql, { type Pool, type PoolConnection, type PoolOptions, type RowDataPacket } from "mysql2/promise";
 
 const CONNECTION_LIMIT = 5;
 const DEFAULT_PORT = 4000;
@@ -40,4 +40,19 @@ function getPool(): Pool {
 export async function query<Row extends RowDataPacket>(sql: string, params: QueryParam[] = []): Promise<Row[]> {
   const [rows] = await getPool().execute<Row[]>(sql, params);
   return rows;
+}
+
+export async function withTransaction<Result>(work: (connection: PoolConnection) => Promise<Result>): Promise<Result> {
+  const connection = await getPool().getConnection();
+  try {
+    await connection.beginTransaction();
+    const result = await work(connection);
+    await connection.commit();
+    return result;
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
 }

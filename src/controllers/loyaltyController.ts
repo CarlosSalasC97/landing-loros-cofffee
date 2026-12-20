@@ -1,0 +1,98 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { forgetCard, rememberCard } from "@/lib/cardCookie";
+import { normalizePhone } from "@/lib/phone";
+import { getSession } from "@/lib/session";
+import { addPurchaseStamp, createCard, findCardByPhone, redeemReward } from "@/models/loyaltyCardModel";
+
+export interface RegisterCardState {
+  error?: string;
+  name?: string;
+  phone?: string;
+}
+
+const MIN_NAME_LENGTH = 2;
+const MAX_NAME_LENGTH = 100;
+const DUPLICATE_ENTRY_ERROR = "ER_DUP_ENTRY";
+const ADMIN_PATH = "/admin";
+
+function readField(formData: FormData, name: string): string {
+  const value = formData.get(name);
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function isDuplicateEntry(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "code" in error && error.code === DUPLICATE_ENTRY_ERROR;
+}
+
+async function findOrCreateCardCode(name: string, phone: string): Promise<string> {
+  const existingCard = await findCardByPhone(phone);
+  if (existingCard) return existingCard.code;
+  try {
+    return await createCard(name, phone);
+  } catch (error) {
+    // Dos registros simultáneos con el mismo teléfono: el segundo choca con la clave única y reutiliza la tarjeta creada.
+    const cardCreatedMeanwhile = isDuplicateEntry(error) ? await findCardByPhone(phone) : null;
+    if (cardCreatedMeanwhile) return cardCreatedMeanwhile.code;
+    throw error;
+  }
+}
+
+export async function registerCard(_previousState: RegisterCardState, formData: FormData): Promise<RegisterCardState> {
+  const name = readField(formData, "name");
+  const rawPhone = readField(formData, "phone");
+  const phone = normalizePhone(rawPhone);
+
+  if (name.length < MIN_NAME_LENGTH || name.length > MAX_NAME_LENGTH) {
+    return { error: "Escribe tu nombre.", name, phone: rawPhone };
+  }
+  if (!phone) {
+    return { error: "Escribe un número de celular de 8 dígitos.", name, phone: rawPhone };
+  }
+
+  let cardCode: string;
+  try {
+    cardCode = await findOrCreateCardCode(name, phone);
+    await rememberCard(cardCode);
+  } catch (error) {
+    console.error("Error al crear la tarjeta:", error);
+    return { error: "No pudimos crear tu tarjeta. Intenta de nuevo.", name, phone: rawPhone };
+  }
+
+  redirect(`/tarjeta/${cardCode}`);
+}
+
+export async function signOutOfCard(): Promise<void> {
+  await forgetCard();
+  redirect("/tarjeta");
+}
+
+async function requireStaffUserId(): Promise<number> {
+  const session = await getSession();
+  if (!session) redirect("/login");
+  return session.userId;
+}
+
+function adminResultPath(phone: string, notice: string): string {
+  const params = new URLSearchParams({ telefono: phone, aviso: notice });
+  return `${ADMIN_PATH}?${params}`;
+}
+
+export async function stampCard(formData: FormData): Promise<void> {
+  const staffUserId = await requireStaffUserId();
+  const cardId = Number(readField(formData, "cardId"));
+  const phone = readField(formData, "phone");
+
+  const wasStamped = await addPurchaseStamp(cardId, staffUserId);
+  redirect(adminResultPath(phone, wasStamped ? "sellado" : "tarjeta-llena"));
+}
+
+export async function redeemCardReward(formData: FormData): Promise<void> {
+  const staffUserId = await requireStaffUserId();
+  const cardId = Number(readField(formData, "cardId"));
+  const phone = readField(formData, "phone");
+
+  const wasRedeemed = await redeemReward(cardId, staffUserId);
+  redirect(adminResultPath(phone, wasRedeemed ? "canjeado" : "sin-premio"));
+}

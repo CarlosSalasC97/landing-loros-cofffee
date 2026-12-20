@@ -30,4 +30,6 @@ export const navLinks: NavLink[] = [
   { label: "Catálogo", href: "#catalogo" },
   { label: "Redes", href: "#redes" },
   { label: "Contacto", href: "#contacto" },
+  { label: "Tarjeta", href: "/tarjeta" },
+  { label: "Iniciar sesión", href: "/login" },
 ];
