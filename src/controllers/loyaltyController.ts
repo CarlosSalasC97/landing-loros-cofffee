@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { forgetCard, rememberCard } from "@/lib/cardCookie";
+import { readField } from "@/lib/formData";
 import { normalizePhone } from "@/lib/phone";
 import { getSession } from "@/lib/session";
 import { addPurchaseStamp, createCard, findCardByPhone, redeemReward } from "@/models/loyaltyCardModel";
@@ -16,11 +17,6 @@ const MIN_NAME_LENGTH = 2;
 const MAX_NAME_LENGTH = 100;
 const DUPLICATE_ENTRY_ERROR = "ER_DUP_ENTRY";
 const ADMIN_PATH = "/admin";
-
-function readField(formData: FormData, name: string): string {
-  const value = formData.get(name);
-  return typeof value === "string" ? value.trim() : "";
-}
 
 function isDuplicateEntry(error: unknown): boolean {
   return typeof error === "object" && error !== null && "code" in error && error.code === DUPLICATE_ENTRY_ERROR;
