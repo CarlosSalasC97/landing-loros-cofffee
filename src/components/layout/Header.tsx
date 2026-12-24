@@ -15,10 +15,10 @@ export function Header() {
           aria-label={`${siteConfig.name}, inicio`}
         >
           <Image src="/images/logo.png" alt="" width={56} height={51} priority className="h-auto w-11 lg:w-14" />
-          <span className="font-heading text-xl lg:text-2xl">{siteConfig.name}</span>
+          <span className="whitespace-nowrap font-heading text-xl lg:text-2xl">{siteConfig.name}</span>
         </Link>
         <nav aria-label="Navegación principal" className="hidden lg:block">
-          <ul className="flex gap-x-7">
+          <ul className="flex gap-x-4 whitespace-nowrap xl:gap-x-7">
             {navLinks.map((link) => (
               <li key={link.href}>
                 <Link

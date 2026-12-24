@@ -25,11 +25,14 @@ export const siteConfig = {
   mapsUrl: "https://www.google.com/maps/place/Loro's+Coffee/@8.6778534,-83.0658612,861m/data=!3m2!1e3!4b1!4m6!3m5!1s0x8fa44ffa2a8a9e3d:0xa70568f652c4817f!8m2!3d8.6778534!4d-83.0632863!16s%2Fg%2F11nvjkvl1s",
 } as const;
 
+export const ORDER_PAGE_PATH = "/arma-tu-pedido";
+
 export const navLinks: NavLink[] = [
-  { label: "Nosotros", href: "#equipo" },
-  { label: "Catálogo", href: "#catalogo" },
-  { label: "Redes", href: "#redes" },
-  { label: "Contacto", href: "#contacto" },
+  { label: "Nosotros", href: "/#equipo" },
+  { label: "Catálogo", href: "/#catalogo" },
+  { label: "Arma tu pedido!!", href: ORDER_PAGE_PATH },
+  { label: "Redes", href: "/#redes" },
+  { label: "Contacto", href: "/#contacto" },
   { label: "Tarjeta", href: "/tarjeta" },
   { label: "Iniciar sesión", href: "/login" },
 ];
