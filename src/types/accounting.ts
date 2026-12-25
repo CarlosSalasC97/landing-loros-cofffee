@@ -1,6 +1,6 @@
 export type EntryType = "ingreso" | "gasto";
 
-export type PaymentMethod = "efectivo" | "sinpe" | "tarjeta";
+export type PaymentMethod = "efectivo" | "sinpe" | "tarjeta" | "credito";
 
 export interface AccountingEntry {
   id: number;
@@ -17,6 +17,8 @@ export interface AccountingEntry {
   isVoided: boolean;
   /** Insumos que entraron al inventario con esta compra. */
   supplies: string | null;
+  /** Un gasto a crédito con abonos no se puede anular hasta anular los abonos. */
+  hasPayments: boolean;
 }
 
 export interface PurchasedSupply {

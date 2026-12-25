@@ -1,6 +1,6 @@
 import { SelectField, type SelectOption } from "@/components/ui/SelectField";
 import { SubmitButton } from "@/components/ui/SubmitButton";
-import { entryTypeLabels, expenseCategories, paymentMethods } from "@/data/accounting";
+import { entryTypeLabels, expenseCategories, expensePaymentMethods } from "@/data/accounting";
 import type { EntryFilterValues } from "@/lib/accounting";
 
 const allOption = (label: string): SelectOption => ({ value: "todos", label });
@@ -10,7 +10,7 @@ const typeOptions = [
   ...Object.entries(entryTypeLabels).map(([value, label]) => ({ value, label })),
 ];
 const categoryOptions = [allOption("Todas"), ...expenseCategories];
-const methodOptions = [allOption("Todos"), ...paymentMethods];
+const methodOptions = [allOption("Todos"), ...expensePaymentMethods];
 
 export function EntryFilters({ month, filters }: { month: string; filters: EntryFilterValues }) {
   return (

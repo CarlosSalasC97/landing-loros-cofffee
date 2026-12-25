@@ -13,6 +13,11 @@ export const paymentMethods: Array<{ value: PaymentMethod; label: string }> = [
   { value: "tarjeta", label: "Tarjeta" },
 ];
 
+export const expensePaymentMethods: typeof paymentMethods = [
+  ...paymentMethods,
+  { value: "credito", label: "A crédito (queda por pagar)" },
+];
+
 export const expenseCategories: SelectOption[] = [
   { value: SUPPLIES_CATEGORY, label: "Insumos" },
   { value: "reparacion", label: "Reparación" },
@@ -43,7 +48,7 @@ export const accountingLimits = {
 const categoryLabels = new Map(
   [{ value: SALES_CATEGORY, label: "Ventas" }, ...expenseCategories].map(({ value, label }) => [value, label]),
 );
-const methodLabels = new Map<string, string>(paymentMethods.map(({ value, label }) => [value, label]));
+const methodLabels = new Map<string, string>(expensePaymentMethods.map(({ value, label }) => [value, label]));
 
 export function getCategoryLabel(category: string): string {
   return categoryLabels.get(category) ?? category;

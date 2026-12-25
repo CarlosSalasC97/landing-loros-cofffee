@@ -23,7 +23,7 @@ No hay framework de pruebas configurado.
 
 - `.env.local` necesita `DB_HOST`, `DB_USERNAME`, `DB_PASSWORD`, `DB_DATABASE` y `SESSION_SECRET`. Son opcionales `DB_PORT` (4000 por defecto) y `NEXT_PUBLIC_SITE_URL` (dominio real, para Open Graph).
 - Sin base de datos funcionan la landing y `/arma-tu-pedido`; el login, el panel y las tarjetas sí la necesitan.
-- No hay ORM ni migraciones automáticas: los `.sql` de `db/` se ejecutan a mano. Solo cubren lealtad, contabilidad e inventario; las tablas `usuarios`, `productos`, `insumos` y `recetas` existen en TiDB, pero su esquema no está en el repo.
+- No hay ORM ni migraciones automáticas: los `.sql` de `db/` se ejecutan a mano. Solo cubren lealtad, contabilidad, inventario y operaciones de balance; las tablas `usuarios`, `productos`, `insumos` y `recetas` existen en TiDB, pero su esquema no está en el repo.
 
 ## Arquitectura
 
@@ -60,6 +60,7 @@ Funciona completo en el cliente: el carrito vive en `sessionStorage` (`src/lib/o
 - **Lealtad**: `clientes.sellos` guarda el saldo y `movimientos_sellos` el historial; todo cambio actualiza ambos en la misma transacción. El límite de sellos se comprueba en el `WHERE` del `UPDATE`, para que dos clics simultáneos no lo superen.
 - **Contabilidad**: los movimientos nunca se editan ni se borran, se anulan (`anulado_en`, `anulado_por`), y los totales excluyen los anulados. Solo puede haber un registro vigente de ventas por día.
 - **Inventario**: comprar insumos (gasto de categoría `insumos`) no resta ganancia; suma al inventario en colones y, si se detallan, a `insumos.existencia`. La ganancia del mes es ventas − gastos operativos − costo de insumos, que se registra una vez por mes en `costos_insumos`.
+- **Reportes contables**: diario, mayor, balances y cierre no se guardan; `src/lib/ledger.ts` los calcula por partida doble desde `movimientos_contables`, `costos_insumos` y `operaciones_balance` (capital, equipo, traslados y abonos). Las cuentas y operaciones están en `src/data/ledger.ts`. Efectivo va a Efectivo; SINPE y tarjeta, a Banco; `credito`, a Cuentas por pagar. La ganancia de meses anteriores queda en Utilidades acumuladas.
 - **Fechas**: "hoy" se calcula en hora de Costa Rica con `src/lib/dates.ts`. Las fechas viajan como texto `YYYY-MM-DD`; usar esas funciones en lugar de `new Date()` directo.
 
 ## Convenciones

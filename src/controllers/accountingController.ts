@@ -5,6 +5,7 @@ import {
   ACCOUNTING_PATH,
   accountingLimits,
   expenseCategories,
+  expensePaymentMethods,
   paymentMethods,
   SALES_CATEGORY,
   SUPPLIES_CATEGORY,
@@ -14,7 +15,9 @@ import { getToday, isValidDate, isValidMonth } from "@/lib/dates";
 import { formatAmount } from "@/lib/format";
 import { readField } from "@/lib/formData";
 import { supplyLimits } from "@/data/supplies";
+import { findOperationType, isDebtPayment } from "@/data/ledger";
 import { createEntries, hasActiveSales, voidEntry } from "@/models/accountingModel";
+import { createOperation, voidOperation } from "@/models/balanceModel";
 import { createSupplyCost, hasActiveSupplyCost, voidSupplyCost } from "@/models/inventoryModel";
 import type { NewAccountingEntry, PurchasedSupply } from "@/types/accounting";
 
@@ -58,6 +61,15 @@ function parsePurchasedSupplies(values: Record<string, string>): PurchasedSupply
   return supplies;
 }
 
+function revalidateAccounting(): void {
+  revalidatePath(ACCOUNTING_PATH, "layout");
+}
+
+function readRecordId(formData: FormData): number | null {
+  const id = Number(readField(formData, "entryId"));
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
 async function saveEntries(
   entries: NewAccountingEntry[],
   userId: number,
@@ -70,7 +82,7 @@ async function saveEntries(
     console.error("Error al guardar el movimiento contable:", error);
     return { error: "No pudimos guardar el registro. Intenta de nuevo.", values };
   }
-  revalidatePath(ACCOUNTING_PATH);
+  revalidateAccounting();
   return { success: successMessage, values: { date: values.date } };
 }
 
@@ -126,7 +138,7 @@ export async function registerExpense(
   ]);
   const amount = parseAmount(values.amount);
   const category = expenseCategories.find(({ value }) => value === values.category);
-  const method = paymentMethods.find(({ value }) => value === values.paymentMethod);
+  const method = expensePaymentMethods.find(({ value }) => value === values.paymentMethod);
 
   if (!isAllowedDate(values.date)) return { error: INVALID_DATE_MESSAGE, values };
   if (!category) return { error: "Elige una categoría.", values };
@@ -159,10 +171,10 @@ export async function registerExpense(
 
 export async function voidAccountingEntry(formData: FormData): Promise<void> {
   const { userId } = await requireAdmin();
-  const entryId = Number(readField(formData, "entryId"));
-  if (!Number.isSafeInteger(entryId) || entryId <= 0) return;
+  const entryId = readRecordId(formData);
+  if (!entryId) return;
   await voidEntry(entryId, userId);
-  revalidatePath(ACCOUNTING_PATH);
+  revalidateAccounting();
 }
 
 export async function registerSupplyCost(
@@ -187,14 +199,54 @@ export async function registerSupplyCost(
     console.error("Error al guardar el costo de insumos:", error);
     return { error: "No pudimos guardar el costo. Intenta de nuevo.", values };
   }
-  revalidatePath(ACCOUNTING_PATH);
+  revalidateAccounting();
   return { success: `Costo de insumos registrado por ${formatAmount(amount)}.` };
 }
 
 export async function voidMonthlySupplyCost(formData: FormData): Promise<void> {
   const { userId } = await requireAdmin();
-  const costId = Number(readField(formData, "entryId"));
-  if (!Number.isSafeInteger(costId) || costId <= 0) return;
+  const costId = readRecordId(formData);
+  if (!costId) return;
   await voidSupplyCost(costId, userId);
-  revalidatePath(ACCOUNTING_PATH);
+  revalidateAccounting();
+}
+
+export async function registerOperation(
+  _previousState: AccountingFormState,
+  formData: FormData,
+): Promise<AccountingFormState> {
+  const { userId } = await requireAdmin();
+  const values = readValues(formData, ["operation", "debt", "date", "amount", "note"]);
+  const type = findOperationType(values.operation);
+  const amount = parseAmount(values.amount);
+
+  if (!type) return { error: "Elige una operación.", values };
+  const debtId = isDebtPayment(type.value) ? Number(values.debt) : null;
+  if (debtId !== null && (!Number.isSafeInteger(debtId) || debtId <= 0)) {
+    return { error: "Elige la cuenta que vas a abonar.", values };
+  }
+  if (!isAllowedDate(values.date)) return { error: INVALID_DATE_MESSAGE, values };
+  if (!amount) return { error: "Escribe un monto mayor que cero, con máximo dos decimales.", values };
+  if (values.note.length > accountingLimits.noteMaxLength) return { error: "La nota es demasiado larga.", values };
+
+  try {
+    const isSaved = await createOperation(
+      { date: values.date, operation: type.value, amount, debtId, note: values.note || null },
+      userId,
+    );
+    if (!isSaved) return { error: "El abono supera el saldo pendiente o es anterior a la deuda.", values };
+  } catch (error) {
+    console.error("Error al guardar la operación:", error);
+    return { error: "No pudimos guardar la operación. Intenta de nuevo.", values };
+  }
+  revalidateAccounting();
+  return { success: `${type.label}: ${formatAmount(amount)}.`, values: { date: values.date } };
+}
+
+export async function voidBalanceOperation(formData: FormData): Promise<void> {
+  const { userId } = await requireAdmin();
+  const operationId = readRecordId(formData);
+  if (!operationId) return;
+  await voidOperation(operationId, userId);
+  revalidateAccounting();
 }

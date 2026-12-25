@@ -4,6 +4,7 @@ import { SUPPLIES_CATEGORY } from "@/data/accounting";
 import { query } from "@/lib/db";
 import { shiftMonth } from "@/lib/dates";
 import type { PurchasedSupply, SupplyCost } from "@/types/accounting";
+import type { MonthlySupplyCost } from "@/types/ledger";
 
 export async function addPurchasedSupplies(
   connection: PoolConnection,
@@ -36,6 +37,13 @@ export async function findSupplyCost(month: string): Promise<SupplyCost | null> 
     [`${month}-01`],
   );
   return rows[0] ? { id: rows[0].id, amount: Number(rows[0].monto) } : null;
+}
+
+export async function listSupplyCosts(): Promise<MonthlySupplyCost[]> {
+  const rows = await query<RowDataPacket>(
+    "SELECT DATE_FORMAT(mes, '%Y-%m') AS mes, monto FROM costos_insumos WHERE anulado_en IS NULL ORDER BY mes",
+  );
+  return rows.map((row) => ({ month: row.mes, amount: Number(row.monto) }));
 }
 
 export async function hasActiveSupplyCost(month: string): Promise<boolean> {

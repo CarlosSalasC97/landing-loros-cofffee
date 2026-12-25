@@ -8,7 +8,7 @@ import { SelectField } from "@/components/ui/SelectField";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { TextField } from "@/components/ui/TextField";
 import { registerExpense, type AccountingFormState } from "@/controllers/accountingController";
-import { accountingLimits, expenseCategories, paymentMethods, SUPPLIES_CATEGORY } from "@/data/accounting";
+import { accountingLimits, expenseCategories, expensePaymentMethods, SUPPLIES_CATEGORY } from "@/data/accounting";
 import type { SupplySummary } from "@/models/supplyModel";
 
 const initialState: AccountingFormState = {};
@@ -61,7 +61,7 @@ export function ExpenseForm({ today, supplies }: { today: string; supplies: Supp
           key={`method-${state.values?.paymentMethod}`}
           label="Método de pago"
           name="paymentMethod"
-          options={paymentMethods}
+          options={expensePaymentMethods}
           placeholder="Elige cómo se pagó"
           defaultValue={state.values?.paymentMethod ?? ""}
           required

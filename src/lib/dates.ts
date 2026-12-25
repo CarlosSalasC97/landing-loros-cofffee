@@ -10,6 +10,7 @@ const isoDateFormatter = new Intl.DateTimeFormat("en-CA", {
 });
 const monthFormatter = new Intl.DateTimeFormat("es-CR", { timeZone: "UTC", month: "long", year: "numeric" });
 const dayFormatter = new Intl.DateTimeFormat("es-CR", { timeZone: "UTC", day: "2-digit", month: "short" });
+const dateFormatter = new Intl.DateTimeFormat("es-CR", { timeZone: "UTC", dateStyle: "medium" });
 
 function toUtcDate(date: string): Date {
   return new Date(`${date}T00:00:00Z`);
@@ -40,8 +41,18 @@ export function shiftMonth(month: string, offset: number): string {
   return date.toISOString().slice(0, 7);
 }
 
+export function getMonthEnd(month: string): string {
+  const date = toUtcDate(`${shiftMonth(month, 1)}-01`);
+  date.setUTCDate(0);
+  return date.toISOString().slice(0, 10);
+}
+
 export function formatMonth(month: string): string {
   return monthFormatter.format(toUtcDate(`${month}-01`));
+}
+
+export function formatDate(date: string): string {
+  return dateFormatter.format(toUtcDate(date));
 }
 
 export function formatDay(date: string): string {

@@ -2,14 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { EntryFilters } from "@/components/accounting/EntryFilters";
 import { EntryList } from "@/components/accounting/EntryList";
+import { MonthNav } from "@/components/accounting/MonthNav";
 import { MonthSummaryPanel } from "@/components/accounting/MonthSummaryPanel";
 import { SupplyCostStatus } from "@/components/accounting/SupplyCostStatus";
 import { AdminPageShell } from "@/components/admin/AdminPageShell";
-import { ACCOUNTING_PATH, entryTypeLabels, expenseCategories, paymentMethods } from "@/data/accounting";
+import { ACCOUNTING_PATH, entryTypeLabels, expenseCategories, expensePaymentMethods } from "@/data/accounting";
+import { OPERATIONS_PATH, REPORTS_PATH } from "@/data/ledger";
 import { siteConfig } from "@/data/site";
 import { filterEntries, summarizeMonth } from "@/lib/accounting";
 import { requireAdmin } from "@/lib/adminAccess";
-import { formatMonth, resolveMonth, shiftMonth } from "@/lib/dates";
+import { resolveMonth } from "@/lib/dates";
 import { listEntriesByMonth } from "@/models/accountingModel";
 import { findSupplyCost, getInventoryValue } from "@/models/inventoryModel";
 
@@ -20,8 +22,6 @@ export const metadata: Metadata = {
 
 const actionLinkClasses =
   "inline-flex min-h-12 items-center justify-center rounded-full border-2 px-6 text-[15px] font-bold no-underline transition-colors duration-200";
-const monthLinkClasses =
-  "inline-flex size-11 items-center justify-center rounded-full border-2 border-brown text-xl font-bold text-brown no-underline hover:bg-cream-dark";
 
 type SearchParam = string | string[] | undefined;
 
@@ -41,7 +41,7 @@ export default async function AccountingPage({ searchParams }: AccountingPagePro
   const filters = {
     type: pickAllowed(tipo, Object.keys(entryTypeLabels)),
     category: pickAllowed(categoria, expenseCategories.map(({ value }) => value)),
-    paymentMethod: pickAllowed(metodo, paymentMethods.map(({ value }) => value)),
+    paymentMethod: pickAllowed(metodo, expensePaymentMethods.map(({ value }) => value)),
   };
   const [entries, supplyCost, inventory] = await Promise.all([
     listEntriesByMonth(month),
@@ -58,6 +58,15 @@ export default async function AccountingPage({ searchParams }: AccountingPagePro
         <Link href={`${ACCOUNTING_PATH}/gastos`} className={`${actionLinkClasses} border-black bg-black text-cream hover:bg-brown`}>
           Registrar gasto
         </Link>
+        <Link href={OPERATIONS_PATH} className={`${actionLinkClasses} border-brown text-brown hover:bg-cream-dark`}>
+          Capital, traslados y abonos
+        </Link>
+        <Link
+          href={`${REPORTS_PATH}?mes=${month}`}
+          className={`${actionLinkClasses} border-brown text-brown hover:bg-cream-dark`}
+        >
+          Reportes contables
+        </Link>
         <a
           href={`${ACCOUNTING_PATH}/exportar?mes=${month}`}
           className={`${actionLinkClasses} border-brown text-brown hover:bg-cream-dark`}
@@ -66,15 +75,7 @@ export default async function AccountingPage({ searchParams }: AccountingPagePro
         </a>
       </div>
 
-      <nav aria-label="Cambiar de mes" className="flex items-center gap-4">
-        <Link href={`${ACCOUNTING_PATH}?mes=${shiftMonth(month, -1)}`} className={monthLinkClasses} aria-label="Mes anterior">
-          ‹
-        </Link>
-        <p className="min-w-44 text-center font-heading text-2xl first-letter:uppercase">{formatMonth(month)}</p>
-        <Link href={`${ACCOUNTING_PATH}?mes=${shiftMonth(month, 1)}`} className={monthLinkClasses} aria-label="Mes siguiente">
-          ›
-        </Link>
-      </nav>
+      <MonthNav month={month} buildHref={(target) => `${ACCOUNTING_PATH}?mes=${target}`} />
 
       <SupplyCostStatus month={month} cost={supplyCost} />
       <MonthSummaryPanel summary={summarizeMonth(entries, supplyCost?.amount ?? 0, inventory)} />

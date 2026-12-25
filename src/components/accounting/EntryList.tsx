@@ -35,8 +35,8 @@ function EntryItem({ entry }: { entry: AccountingEntry }) {
         {amount}
       </p>
       <div className="flex w-20 justify-end">
-        {entry.isVoided ? (
-          <span className="text-sm font-bold text-muted">Anulado</span>
+        {entry.isVoided || entry.hasPayments ? (
+          <span className="text-sm font-bold text-muted">{entry.isVoided ? "Anulado" : "Con abonos"}</span>
         ) : (
           <VoidEntryButton entryId={entry.id} description={`${category} de ${amount}`} />
         )}
