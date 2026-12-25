@@ -14,7 +14,7 @@ export function Header() {
           className="flex items-center gap-3 no-underline"
           aria-label={`${siteConfig.name}, inicio`}
         >
-          <Image src="/images/logo.png" alt="" width={56} height={51} priority className="h-auto w-11 lg:w-14" />
+          <Image src="/images/logo.png" alt="" width={56} height={50} priority className="h-auto w-11 lg:w-14" />
           <span className="whitespace-nowrap font-heading text-xl lg:text-2xl">{siteConfig.name}</span>
         </Link>
         <nav aria-label="Navegación principal" className="hidden lg:block">
