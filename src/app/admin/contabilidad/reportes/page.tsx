@@ -10,10 +10,7 @@ import { siteConfig } from "@/data/site";
 import { requireAdmin } from "@/lib/adminAccess";
 import { cn } from "@/lib/cn";
 import { formatMonth, resolveMonth } from "@/lib/dates";
-import { buildMonthlyReport } from "@/lib/ledger";
-import { listEntriesUntilMonth } from "@/models/accountingModel";
-import { listOperations } from "@/models/balanceModel";
-import { listSupplyCosts } from "@/models/inventoryModel";
+import { loadMonthlyReport } from "@/models/reportModel";
 
 export const metadata: Metadata = {
   title: `Reportes contables | ${siteConfig.name}`,
@@ -26,16 +23,18 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/co
   const { mes, vista } = await searchParams;
   const month = resolveMonth(typeof mes === "string" ? mes : undefined);
   const view = (reportViews.find(({ value }) => value === vista) ?? reportViews[0]).value;
-  const [entries, supplyCosts, operations] = await Promise.all([
-    listEntriesUntilMonth(month),
-    listSupplyCosts(),
-    listOperations(),
-  ]);
-  const report = buildMonthlyReport(month, { entries, supplyCosts, operations });
+  const report = await loadMonthlyReport(month);
 
   return (
     <AdminPageShell title="Reportes contables" description="Se calculan solos con lo que registras en Contabilidad.">
       <MonthNav month={month} buildHref={(target) => `${REPORTS_PATH}?mes=${target}&vista=${view}`} />
+
+      <a
+        href={`${REPORTS_PATH}/exportar?mes=${month}`}
+        className="inline-flex min-h-12 items-center justify-center self-start rounded-full border-2 border-orange bg-orange px-6 text-[15px] font-bold text-black no-underline hover:bg-orange-light"
+      >
+        Exportar reportes a Excel
+      </a>
 
       <nav aria-label="Elegir reporte" className="flex flex-wrap gap-2">
         {reportViews.map(({ value, label }) => (
