@@ -5,6 +5,7 @@ import { AdminPageShell } from "@/components/admin/AdminPageShell";
 import { siteConfig } from "@/data/site";
 import { requireAdmin } from "@/lib/adminAccess";
 import { getToday } from "@/lib/dates";
+import { listSupplies } from "@/models/supplyModel";
 
 export const metadata: Metadata = {
   title: `Registrar gasto | ${siteConfig.name}`,
@@ -13,10 +14,11 @@ export const metadata: Metadata = {
 
 export default async function ExpensesPage() {
   await requireAdmin();
+  const supplies = await listSupplies();
 
   return (
     <AdminPageShell title="Registrar gasto" description="Guarda el número de factura siempre que lo tengas.">
-      <ExpenseForm today={getToday()} />
+      <ExpenseForm today={getToday()} supplies={supplies} />
       <BackToAccountingLink />
     </AdminPageShell>
   );

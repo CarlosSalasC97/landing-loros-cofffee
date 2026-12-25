@@ -3,6 +3,7 @@ import Link from "next/link";
 import { EntryFilters } from "@/components/accounting/EntryFilters";
 import { EntryList } from "@/components/accounting/EntryList";
 import { MonthSummaryPanel } from "@/components/accounting/MonthSummaryPanel";
+import { SupplyCostStatus } from "@/components/accounting/SupplyCostStatus";
 import { AdminPageShell } from "@/components/admin/AdminPageShell";
 import { ACCOUNTING_PATH, entryTypeLabels, expenseCategories, paymentMethods } from "@/data/accounting";
 import { siteConfig } from "@/data/site";
@@ -10,6 +11,7 @@ import { filterEntries, summarizeMonth } from "@/lib/accounting";
 import { requireAdmin } from "@/lib/adminAccess";
 import { formatMonth, resolveMonth, shiftMonth } from "@/lib/dates";
 import { listEntriesByMonth } from "@/models/accountingModel";
+import { findSupplyCost, getInventoryValue } from "@/models/inventoryModel";
 
 export const metadata: Metadata = {
   title: `Contabilidad | ${siteConfig.name}`,
@@ -41,7 +43,11 @@ export default async function AccountingPage({ searchParams }: AccountingPagePro
     category: pickAllowed(categoria, expenseCategories.map(({ value }) => value)),
     paymentMethod: pickAllowed(metodo, paymentMethods.map(({ value }) => value)),
   };
-  const entries = await listEntriesByMonth(month);
+  const [entries, supplyCost, inventory] = await Promise.all([
+    listEntriesByMonth(month),
+    findSupplyCost(month),
+    getInventoryValue(month),
+  ]);
 
   return (
     <AdminPageShell isWide title="Contabilidad" description="Ingresos, gastos y ganancia de cada mes.">
@@ -70,7 +76,8 @@ export default async function AccountingPage({ searchParams }: AccountingPagePro
         </Link>
       </nav>
 
-      <MonthSummaryPanel summary={summarizeMonth(entries)} />
+      <SupplyCostStatus month={month} cost={supplyCost} />
+      <MonthSummaryPanel summary={summarizeMonth(entries, supplyCost?.amount ?? 0, inventory)} />
 
       <section className="flex flex-col gap-4">
         <h2 className="text-[28px]">Movimientos</h2>

@@ -5,6 +5,7 @@ import {
   getMethodLabel,
   paymentMethods,
   SUPPLIES_CATEGORY,
+  SUPPLY_COST_LABEL,
 } from "@/data/accounting";
 import type { AccountingEntry, MonthSummary } from "@/types/accounting";
 
@@ -22,6 +23,7 @@ const CSV_HEADERS = [
   "Nota",
   "Registrado por",
   "Estado",
+  "Insumos",
 ];
 
 function sumAmounts(entries: AccountingEntry[]): number {
@@ -29,13 +31,15 @@ function sumAmounts(entries: AccountingEntry[]): number {
   return cents / 100;
 }
 
-export function summarizeMonth(entries: AccountingEntry[]): MonthSummary {
+export function summarizeMonth(entries: AccountingEntry[], supplyCost: number, inventory: number): MonthSummary {
   const activeEntries = entries.filter((entry) => !entry.isVoided);
   const incomes = activeEntries.filter((entry) => entry.type === "ingreso");
   const expenses = activeEntries.filter((entry) => entry.type === "gasto");
   const supplyPurchases = expenses.filter((entry) => entry.category === SUPPLIES_CATEGORY);
   const incomeTotal = sumAmounts(incomes);
-  const expensesTotal = sumAmounts(expenses);
+  // Comprar insumos no es un gasto: queda en inventario y solo se descuenta lo consumido.
+  const operatingExpenses = expenses.filter((entry) => entry.category !== SUPPLIES_CATEGORY);
+  const expensesTotal = Math.round((sumAmounts(operatingExpenses) + supplyCost) * 100) / 100;
 
   return {
     income: incomeTotal,
@@ -48,12 +52,14 @@ export function summarizeMonth(entries: AccountingEntry[]): MonthSummary {
     expensesByCategory: expenseCategories
       .map(({ value, label }) => ({
         label,
-        amount: sumAmounts(expenses.filter((entry) => entry.category === value)),
+        amount: sumAmounts(operatingExpenses.filter((entry) => entry.category === value)),
       }))
+      .concat({ label: SUPPLY_COST_LABEL, amount: supplyCost })
       .filter(({ amount }) => amount > 0)
       .sort((first, second) => second.amount - first.amount),
     supplyPurchases: sumAmounts(supplyPurchases),
     supplyPurchasesWithoutReceipt: sumAmounts(supplyPurchases.filter((entry) => !entry.receipt)),
+    inventory,
   };
 }
 
@@ -85,6 +91,7 @@ export function buildEntriesCsv(entries: AccountingEntry[]): string {
       toCsvText(entry.note ?? ""),
       toCsvText(entry.recordedBy),
       entry.isVoided ? "Anulado" : "Vigente",
+      toCsvText(entry.supplies ?? ""),
     ].join(CSV_SEPARATOR),
   );
   return [CSV_HEADERS.join(CSV_SEPARATOR), ...rows].join("\r\n");

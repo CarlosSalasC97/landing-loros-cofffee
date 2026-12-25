@@ -5,8 +5,8 @@ import { formatDay } from "@/lib/dates";
 import { formatAmount } from "@/lib/format";
 import type { AccountingEntry } from "@/types/accounting";
 
-function describeDetails({ supplier, receipt, note, recordedBy }: AccountingEntry): string {
-  return [supplier, receipt && `Comprobante ${receipt}`, note, recordedBy && `Registró ${recordedBy}`]
+function describeDetails({ supplier, supplies, receipt, note, recordedBy }: AccountingEntry): string {
+  return [supplier, supplies, receipt && `Comprobante ${receipt}`, note, recordedBy && `Registró ${recordedBy}`]
     .filter(Boolean)
     .join(" · ");
 }

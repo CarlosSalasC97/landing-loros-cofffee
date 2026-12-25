@@ -15,6 +15,18 @@ export interface AccountingEntry {
   note: string | null;
   recordedBy: string;
   isVoided: boolean;
+  /** Insumos que entraron al inventario con esta compra. */
+  supplies: string | null;
+}
+
+export interface PurchasedSupply {
+  supplyId: number;
+  quantity: number;
+}
+
+export interface SupplyCost {
+  id: number;
+  amount: number;
 }
 
 export interface NewAccountingEntry {
@@ -26,6 +38,7 @@ export interface NewAccountingEntry {
   supplier: string | null;
   receipt: string | null;
   note: string | null;
+  supplies?: PurchasedSupply[];
 }
 
 export interface LabeledTotal {
@@ -41,4 +54,5 @@ export interface MonthSummary {
   expensesByCategory: LabeledTotal[];
   supplyPurchases: number;
   supplyPurchasesWithoutReceipt: number;
+  inventory: number;
 }

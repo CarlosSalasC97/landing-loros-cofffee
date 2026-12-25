@@ -9,9 +9,15 @@ function confirmBeforeSubmit(event: FormEvent<HTMLFormElement>) {
   if (!window.confirm(CONFIRMATION_MESSAGE)) event.preventDefault();
 }
 
-export function VoidEntryButton({ entryId, description }: { entryId: number; description: string }) {
+interface VoidEntryButtonProps {
+  entryId: number;
+  description: string;
+  action?: (formData: FormData) => Promise<void>;
+}
+
+export function VoidEntryButton({ entryId, description, action = voidAccountingEntry }: VoidEntryButtonProps) {
   return (
-    <form action={voidAccountingEntry} onSubmit={confirmBeforeSubmit}>
+    <form action={action} onSubmit={confirmBeforeSubmit}>
       <input type="hidden" name="entryId" value={entryId} />
       <button
         type="submit"

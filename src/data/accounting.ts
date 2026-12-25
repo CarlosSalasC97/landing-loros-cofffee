@@ -5,6 +5,7 @@ export const ACCOUNTING_PATH = "/admin/contabilidad";
 
 export const SALES_CATEGORY = "ventas";
 export const SUPPLIES_CATEGORY = "insumos";
+export const SUPPLY_COST_LABEL = "Costo de insumos";
 
 export const paymentMethods: Array<{ value: PaymentMethod; label: string }> = [
   { value: "efectivo", label: "Efectivo" },
@@ -36,6 +37,7 @@ export const accountingLimits = {
   supplierMaxLength: 100,
   receiptMaxLength: 50,
   noteMaxLength: 255,
+  purchaseLinesMax: 15,
 };
 
 const categoryLabels = new Map(

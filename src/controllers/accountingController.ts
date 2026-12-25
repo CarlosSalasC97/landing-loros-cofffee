@@ -7,13 +7,16 @@ import {
   expenseCategories,
   paymentMethods,
   SALES_CATEGORY,
+  SUPPLIES_CATEGORY,
 } from "@/data/accounting";
 import { requireAdmin } from "@/lib/adminAccess";
-import { getToday, isValidDate } from "@/lib/dates";
+import { getToday, isValidDate, isValidMonth } from "@/lib/dates";
 import { formatAmount } from "@/lib/format";
 import { readField } from "@/lib/formData";
+import { supplyLimits } from "@/data/supplies";
 import { createEntries, hasActiveSales, voidEntry } from "@/models/accountingModel";
-import type { NewAccountingEntry } from "@/types/accounting";
+import { createSupplyCost, hasActiveSupplyCost, voidSupplyCost } from "@/models/inventoryModel";
+import type { NewAccountingEntry, PurchasedSupply } from "@/types/accounting";
 
 export interface AccountingFormState {
   error?: string;
@@ -37,6 +40,22 @@ function parseAmount(value: string): number | null {
   if (!AMOUNT_PATTERN.test(value)) return null;
   const amount = Number(value);
   return amount <= accountingLimits.amountMax ? amount : null;
+}
+
+function parsePurchasedSupplies(values: Record<string, string>): PurchasedSupply[] | null {
+  const supplies: PurchasedSupply[] = [];
+  for (let line = 0; line < accountingLimits.purchaseLinesMax; line++) {
+    const supply = values[`insumo-${line}`];
+    const quantity = values[`cantidad-${line}`];
+    if (!supply && !quantity) continue;
+    const supplyId = Number(supply);
+    const amount = Number(quantity);
+    const isValidLine =
+      Number.isSafeInteger(supplyId) && supplyId > 0 && AMOUNT_PATTERN.test(quantity) && amount > 0 && amount <= supplyLimits.stockMax;
+    if (!isValidLine) return null;
+    supplies.push({ supplyId, quantity: amount });
+  }
+  return supplies;
 }
 
 async function saveEntries(
@@ -101,7 +120,10 @@ export async function registerExpense(
   formData: FormData,
 ): Promise<AccountingFormState> {
   const { userId } = await requireAdmin();
-  const values = readValues(formData, ["date", "category", "paymentMethod", "amount", "supplier", "receipt", "note"]);
+  const lineFields = Array.from({ length: accountingLimits.purchaseLinesMax }, (_, line) => [`insumo-${line}`, `cantidad-${line}`]);
+  const values = readValues(formData, [
+    "date", "category", "paymentMethod", "amount", "supplier", "receipt", "note", ...lineFields.flat(),
+  ]);
   const amount = parseAmount(values.amount);
   const category = expenseCategories.find(({ value }) => value === values.category);
   const method = paymentMethods.find(({ value }) => value === values.paymentMethod);
@@ -118,7 +140,11 @@ export async function registerExpense(
     return { error: "Acorta el proveedor, el comprobante o la nota.", values };
   }
 
+  const supplies = category.value === SUPPLIES_CATEGORY ? parsePurchasedSupplies(values) : [];
+  if (!supplies) return { error: "Cada insumo necesita su cantidad, mayor que cero.", values };
+
   const entry: NewAccountingEntry = {
+    supplies,
     date: values.date,
     type: "gasto",
     category: category.value,
@@ -136,5 +162,39 @@ export async function voidAccountingEntry(formData: FormData): Promise<void> {
   const entryId = Number(readField(formData, "entryId"));
   if (!Number.isSafeInteger(entryId) || entryId <= 0) return;
   await voidEntry(entryId, userId);
+  revalidatePath(ACCOUNTING_PATH);
+}
+
+export async function registerSupplyCost(
+  _previousState: AccountingFormState,
+  formData: FormData,
+): Promise<AccountingFormState> {
+  const { userId } = await requireAdmin();
+  const values = readValues(formData, ["month", "amount"]);
+  const amount = parseAmount(values.amount);
+
+  if (!isValidMonth(values.month) || values.month > getToday().slice(0, 7)) {
+    return { error: "Elige un mes que no sea futuro.", values };
+  }
+  if (!amount) return { error: "Escribe un monto mayor que cero, con máximo dos decimales.", values };
+
+  try {
+    if (await hasActiveSupplyCost(values.month)) {
+      return { error: "Ese mes ya tiene un costo registrado. Anúlalo primero si necesitas corregirlo.", values };
+    }
+    await createSupplyCost(values.month, amount, userId);
+  } catch (error) {
+    console.error("Error al guardar el costo de insumos:", error);
+    return { error: "No pudimos guardar el costo. Intenta de nuevo.", values };
+  }
+  revalidatePath(ACCOUNTING_PATH);
+  return { success: `Costo de insumos registrado por ${formatAmount(amount)}.` };
+}
+
+export async function voidMonthlySupplyCost(formData: FormData): Promise<void> {
+  const { userId } = await requireAdmin();
+  const costId = Number(readField(formData, "entryId"));
+  if (!Number.isSafeInteger(costId) || costId <= 0) return;
+  await voidSupplyCost(costId, userId);
   revalidatePath(ACCOUNTING_PATH);
 }

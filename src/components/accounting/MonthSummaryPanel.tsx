@@ -50,6 +50,7 @@ export function MonthSummaryPanel({ summary }: { summary: MonthSummary }) {
           totals={[
             { label: "Total comprado", amount: summary.supplyPurchases },
             { label: "Sin comprobante", amount: summary.supplyPurchasesWithoutReceipt },
+            { label: "Inventario al cierre", amount: summary.inventory },
           ]}
           emptyMessage=""
         />

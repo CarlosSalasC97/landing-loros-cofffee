@@ -26,8 +26,12 @@ export function isValidDate(date: string): boolean {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(date);
 }
 
+export function isValidMonth(month: string): boolean {
+  return MONTH_PATTERN.test(month);
+}
+
 export function resolveMonth(month: string | null | undefined): string {
-  return month && MONTH_PATTERN.test(month) ? month : getToday().slice(0, 7);
+  return month && isValidMonth(month) ? month : getToday().slice(0, 7);
 }
 
 export function shiftMonth(month: string, offset: number): string {

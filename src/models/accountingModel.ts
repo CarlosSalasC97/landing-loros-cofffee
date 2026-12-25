@@ -1,6 +1,7 @@
 import "server-only";
 import type { ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import { query, withTransaction } from "@/lib/db";
+import { addPurchasedSupplies, removePurchasedSupplies } from "@/models/inventoryModel";
 import { shiftMonth } from "@/lib/dates";
 import type { AccountingEntry, EntryType, NewAccountingEntry, PaymentMethod } from "@/types/accounting";
 
@@ -16,6 +17,7 @@ interface EntryRow extends RowDataPacket {
   nota: string | null;
   registrado_por: string | null;
   anulado: number;
+  insumos: string | null;
 }
 
 function toEntry(row: EntryRow): AccountingEntry {
@@ -31,6 +33,7 @@ function toEntry(row: EntryRow): AccountingEntry {
     note: row.nota,
     recordedBy: row.registrado_por ?? "",
     isVoided: Boolean(row.anulado),
+    supplies: row.insumos,
   };
 }
 
@@ -38,7 +41,10 @@ export async function listEntriesByMonth(month: string): Promise<AccountingEntry
   const rows = await query<EntryRow>(
     `SELECT m.id, DATE_FORMAT(m.fecha, '%Y-%m-%d') AS fecha, m.tipo, m.categoria, m.metodo_pago, m.monto,
             m.proveedor, m.comprobante, m.nota, COALESCE(u.nombre, u.nombre_usuario) AS registrado_por,
-            m.anulado_en IS NOT NULL AS anulado
+            m.anulado_en IS NOT NULL AS anulado,
+            (SELECT GROUP_CONCAT(CONCAT(i.nombre, ' ', TRIM(TRAILING '.00' FROM c.cantidad), ' ', i.unidad) SEPARATOR ', ')
+             FROM compras_insumos c JOIN insumos i ON i.id = c.insumo_id
+             WHERE c.movimiento_id = m.id) AS insumos
      FROM movimientos_contables m
      JOIN usuarios u ON u.id = m.usuario_id
      WHERE m.fecha >= ? AND m.fecha < ?
@@ -51,7 +57,7 @@ export async function listEntriesByMonth(month: string): Promise<AccountingEntry
 export async function createEntries(entries: NewAccountingEntry[], userId: number): Promise<void> {
   await withTransaction(async (connection) => {
     for (const entry of entries) {
-      await connection.execute(
+      const [result] = await connection.execute<ResultSetHeader>(
         `INSERT INTO movimientos_contables
            (fecha, tipo, categoria, metodo_pago, monto, proveedor, comprobante, nota, usuario_id)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -67,6 +73,7 @@ export async function createEntries(entries: NewAccountingEntry[], userId: numbe
           userId,
         ],
       );
+      await addPurchasedSupplies(connection, result.insertId, entry.supplies ?? []);
     }
   });
 }
@@ -77,7 +84,9 @@ export async function voidEntry(entryId: number, userId: number): Promise<boolea
       "UPDATE movimientos_contables SET anulado_en = NOW(), anulado_por = ? WHERE id = ? AND anulado_en IS NULL",
       [userId, entryId],
     );
-    return result.affectedRows > 0;
+    const isVoided = result.affectedRows > 0;
+    if (isVoided) await removePurchasedSupplies(connection, entryId);
+    return isVoided;
   });
 }
 
