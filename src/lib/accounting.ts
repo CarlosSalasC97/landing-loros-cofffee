@@ -8,7 +8,15 @@ import {
   SUPPLIES_CATEGORY,
   SUPPLY_COST_LABEL,
 } from "@/data/accounting";
+import {
+  EQUIPMENT_DISPOSAL,
+  EQUIPMENT_DISPOSAL_LABEL,
+  EQUIPMENT_SALE_INCOME,
+  EQUIPMENT_SALE_LABEL,
+  findOperationType,
+} from "@/data/ledger";
 import type { AccountingEntry, MonthSummary } from "@/types/accounting";
+import type { BalanceOperation } from "@/types/ledger";
 
 const CSV_SEPARATOR = ";";
 const FORMULA_START = /^[=+\-@\t\r]/;
@@ -27,35 +35,49 @@ const CSV_HEADERS = [
   "Insumos",
 ];
 
-function sumAmounts(entries: AccountingEntry[]): number {
+function sumAmounts(entries: Array<{ amount: number }>): number {
   const cents = entries.reduce((total, entry) => total + Math.round(entry.amount * 100), 0);
   return cents / 100;
 }
 
-export function summarizeMonth(entries: AccountingEntry[], supplyCost: number, inventory: number): MonthSummary {
+export function summarizeMonth(
+  entries: AccountingEntry[],
+  operations: BalanceOperation[],
+  supplyCost: number,
+  inventory: number,
+): MonthSummary {
+  const activeOperations = operations.filter((operation) => !operation.isVoided);
+  const equipmentSales = sumAmounts(
+    activeOperations.filter(({ operation }) => findOperationType(operation)?.credit === EQUIPMENT_SALE_INCOME),
+  );
+  const equipmentDisposals = sumAmounts(
+    activeOperations.filter(({ operation }) => findOperationType(operation)?.debit === EQUIPMENT_DISPOSAL),
+  );
   const activeEntries = entries.filter((entry) => !entry.isVoided);
   const incomes = activeEntries.filter((entry) => entry.type === "ingreso");
   const expenses = activeEntries.filter((entry) => entry.type === "gasto");
   const supplyPurchases = expenses.filter((entry) => entry.category === SUPPLIES_CATEGORY);
-  const incomeTotal = sumAmounts(incomes);
+  const incomeTotal = Math.round((sumAmounts(incomes) + equipmentSales) * 100) / 100;
   // De los insumos solo se descuenta lo consumido, que llega en supplyCost.
   const operatingExpenses = expenses.filter((entry) => !assetCategories.includes(entry.category));
-  const expensesTotal = Math.round((sumAmounts(operatingExpenses) + supplyCost) * 100) / 100;
+  const expensesTotal = Math.round((sumAmounts(operatingExpenses) + supplyCost + equipmentDisposals) * 100) / 100;
 
   return {
     income: incomeTotal,
     expenses: expensesTotal,
     profit: Math.round((incomeTotal - expensesTotal) * 100) / 100,
-    incomeByMethod: paymentMethods.map(({ value, label }) => ({
-      label,
-      amount: sumAmounts(incomes.filter((entry) => entry.paymentMethod === value)),
-    })),
+    incomeByMethod: paymentMethods
+      .map(({ value, label }) => ({
+        label,
+        amount: sumAmounts(incomes.filter((entry) => entry.paymentMethod === value)),
+      }))
+      .concat(equipmentSales > 0 ? [{ label: EQUIPMENT_SALE_LABEL, amount: equipmentSales }] : []),
     expensesByCategory: expenseCategories
       .map(({ value, label }) => ({
         label,
         amount: sumAmounts(operatingExpenses.filter((entry) => entry.category === value)),
       }))
-      .concat({ label: SUPPLY_COST_LABEL, amount: supplyCost })
+      .concat({ label: SUPPLY_COST_LABEL, amount: supplyCost }, { label: EQUIPMENT_DISPOSAL_LABEL, amount: equipmentDisposals })
       .filter(({ amount }) => amount > 0)
       .sort((first, second) => second.amount - first.amount),
     supplyPurchases: sumAmounts(supplyPurchases),

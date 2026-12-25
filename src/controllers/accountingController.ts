@@ -15,9 +15,16 @@ import { getToday, isValidDate, isValidMonth } from "@/lib/dates";
 import { formatAmount } from "@/lib/format";
 import { readField } from "@/lib/formData";
 import { supplyLimits } from "@/data/supplies";
-import { findExpenseOperation, findOperationType, isDebtPayment, type ExpenseOperation } from "@/data/ledger";
-import { createEntries, hasActiveSales, voidEntry } from "@/models/accountingModel";
-import { createOperation, voidOperation } from "@/models/balanceModel";
+import {
+  DISPOSAL_OPERATION,
+  findExpenseOperation,
+  findOperationType,
+  isDebtPayment,
+  type ExpenseOperation,
+} from "@/data/ledger";
+import { getFixedAssetsValue } from "@/lib/ledger";
+import { createEntries, hasActiveSales, listEntriesUntilMonth, voidEntry } from "@/models/accountingModel";
+import { createOperation, listOperations, voidOperation } from "@/models/balanceModel";
 import { createSupplyCost, hasActiveSupplyCost, voidSupplyCost } from "@/models/inventoryModel";
 import type { NewAccountingEntry, PurchasedSupply } from "@/types/accounting";
 
@@ -238,6 +245,11 @@ async function registerPurchase(
   return saveEntries([entry], userId, successMessage, values);
 }
 
+async function findFixedAssetsValue(date: string): Promise<number> {
+  const [entries, operations] = await Promise.all([listEntriesUntilMonth(getToday().slice(0, 7)), listOperations()]);
+  return getFixedAssetsValue({ entries, operations, supplyCosts: [] }, date);
+}
+
 export async function registerOperation(
   _previousState: AccountingFormState,
   formData: FormData,
@@ -259,7 +271,16 @@ export async function registerOperation(
   if (!amount) return { error: "Escribe un monto mayor que cero, con máximo dos decimales.", values };
   if (values.note.length > accountingLimits.noteMaxLength) return { error: "La nota es demasiado larga.", values };
 
+  const isDisposal = type.value === DISPOSAL_OPERATION;
+  if (isDisposal && !values.note) return { error: "Anota qué equipo es y por qué lo das de baja.", values };
+
   try {
+    if (isDisposal) {
+      const available = await findFixedAssetsValue(values.date);
+      if (amount > available) {
+        return { error: `Para esa fecha solo puedes dar de baja hasta ${formatAmount(available)} en equipo.`, values };
+      }
+    }
     const isSaved = await createOperation(
       { date: values.date, operation: type.value, amount, debtId, note: values.note || null },
       userId,

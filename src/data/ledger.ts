@@ -12,6 +12,11 @@ export const PAYABLES = "cuentas_por_pagar";
 export const RETAINED_EARNINGS = "utilidades_acumuladas";
 export const SALES_INCOME = "ingresos_ventas";
 export const PROFIT_AND_LOSS_LABEL = "Ganancias y pérdidas";
+export const EQUIPMENT_SALE_INCOME = "ingresos_venta_equipo";
+export const EQUIPMENT_DISPOSAL = "gasto_baja_equipo";
+export const EQUIPMENT_SALE_LABEL = "Venta de equipo";
+export const EQUIPMENT_DISPOSAL_LABEL = "Baja de equipo";
+export const DISPOSAL_OPERATION = "baja_equipo";
 
 export const FIXED_ASSETS = "activos_fijos";
 const CASH_CAPITAL = "capital_monetario";
@@ -34,6 +39,8 @@ export const accounts: Account[] = [
   { code: IN_KIND_CAPITAL, label: "Aporte de capital en especies", nature: "patrimonio" },
   { code: RETAINED_EARNINGS, label: "Utilidades acumuladas", nature: "patrimonio" },
   { code: SALES_INCOME, label: "Ingresos por ventas", nature: "ingreso" },
+  { code: EQUIPMENT_SALE_INCOME, label: `Ingresos por ${EQUIPMENT_SALE_LABEL.toLowerCase()}`, nature: "ingreso" },
+  { code: EQUIPMENT_DISPOSAL, label: `Gastos: ${EQUIPMENT_DISPOSAL_LABEL}`, nature: "gasto" },
   ...expenseCategories.map(
     ({ value, label }): Account => ({ code: getExpenseAccount(value), label: `Gastos: ${label}`, nature: "gasto" }),
   ),
@@ -56,6 +63,9 @@ export const operationTypes: OperationType[] = [
   { value: "aporte_equipo", label: "Aporte de equipo (en especie)", debit: FIXED_ASSETS, credit: IN_KIND_CAPITAL },
   { value: "equipo_efectivo", label: "Compra de equipo en efectivo", debit: FIXED_ASSETS, credit: CASH },
   { value: "equipo_banco", label: "Compra de equipo desde el banco", debit: FIXED_ASSETS, credit: BANK },
+  { value: DISPOSAL_OPERATION, label: "Dar de baja equipo", debit: EQUIPMENT_DISPOSAL, credit: FIXED_ASSETS },
+  { value: "venta_equipo_efectivo", label: "Venta de equipo usado, en efectivo", debit: CASH, credit: EQUIPMENT_SALE_INCOME },
+  { value: "venta_equipo_banco", label: "Venta de equipo usado, al banco", debit: BANK, credit: EQUIPMENT_SALE_INCOME },
 ];
 
 export interface ExpenseOperation {

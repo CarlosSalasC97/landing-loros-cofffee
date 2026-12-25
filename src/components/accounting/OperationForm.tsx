@@ -8,7 +8,7 @@ import { SubmitButton } from "@/components/ui/SubmitButton";
 import { TextField } from "@/components/ui/TextField";
 import { registerOperation, type AccountingFormState } from "@/controllers/accountingController";
 import { accountingLimits, getCategoryLabel } from "@/data/accounting";
-import { findExpenseOperation, isDebtPayment, operationOptions } from "@/data/ledger";
+import { DISPOSAL_OPERATION, findExpenseOperation, isDebtPayment, operationOptions } from "@/data/ledger";
 import { formatDay } from "@/lib/dates";
 import { formatAmount } from "@/lib/format";
 import type { Debt } from "@/types/ledger";
@@ -20,7 +20,13 @@ function describeDebt({ date, category, supplier, pending }: Debt): string {
   return `${name} del ${formatDay(date)}: debes ${formatAmount(pending)}`;
 }
 
-export function OperationForm({ today, debts }: { today: string; debts: Debt[] }) {
+interface OperationFormProps {
+  today: string;
+  debts: Debt[];
+  fixedAssets: number;
+}
+
+export function OperationForm({ today, debts, fixedAssets }: OperationFormProps) {
   const [state, formAction, isPending] = useActionState(registerOperation, initialState);
   const hasError = Boolean(state.error);
   // La elección solo vale para el envío actual: tras enviar manda lo que devuelve el servidor.
@@ -28,6 +34,7 @@ export function OperationForm({ today, debts }: { today: string; debts: Debt[] }
   const operation = picked.state === state ? picked.operation : (state.values?.operation ?? "");
   const isPayment = isDebtPayment(operation);
   const isPurchase = Boolean(findExpenseOperation(operation));
+  const isDisposal = operation === DISPOSAL_OPERATION;
 
   return (
     <form action={formAction} className="flex flex-col gap-5" noValidate>
@@ -57,6 +64,12 @@ export function OperationForm({ today, debts }: { today: string; debts: Debt[] }
           hasError={hasError}
         />
       )}
+      {isDisposal && (
+        <p className="text-muted">
+          Tienes {formatAmount(fixedAssets)} en equipo registrado. Escribe el valor con que se registró el que das de baja.
+          Si lo vendiste, registra además la venta con el dinero que recibiste.
+        </p>
+      )}
       <TextField
         label="Fecha"
         name="date"
@@ -67,7 +80,7 @@ export function OperationForm({ today, debts }: { today: string; debts: Debt[] }
         hasError={hasError}
       />
       <TextField
-        label="Monto"
+        label={isDisposal ? "Valor registrado del equipo" : "Monto"}
         name="amount"
         type="number"
         inputMode="decimal"
@@ -89,7 +102,7 @@ export function OperationForm({ today, debts }: { today: string; debts: Debt[] }
         />
       )}
       <TextField
-        label="Nota (opcional)"
+        label={isDisposal ? "Equipo y motivo" : "Nota (opcional)"}
         name="note"
         type="text"
         maxLength={accountingLimits.noteMaxLength}

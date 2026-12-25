@@ -196,6 +196,13 @@ function findMonthsWithoutCost(entries: AccountingEntry[], supplyCosts: MonthlyS
   return [...new Set(monthsWithSales)].filter((month) => !monthsWithCost.has(month)).sort();
 }
 
+export function getFixedAssetsValue(sources: LedgerSources, date: string): number {
+  const account = accountByCode.get(FIXED_ASSETS)!;
+  const postings = buildPostings(sources);
+  // Una baja con fecha pasada no puede superar lo que había entonces ni lo que queda hoy.
+  return Math.min(getNetBalance(account, postings.filter((posting) => posting.date <= date)), getNetBalance(account, postings));
+}
+
 /** Las fuentes deben traer todo lo registrado hasta el fin del mes, para poder calcular los saldos iniciales. */
 export function buildMonthlyReport(month: string, sources: LedgerSources): MonthlyReport {
   const monthEnd = getMonthEnd(month);

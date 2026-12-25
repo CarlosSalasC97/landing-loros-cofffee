@@ -13,6 +13,7 @@ import { filterEntries, summarizeMonth } from "@/lib/accounting";
 import { requireAdmin } from "@/lib/adminAccess";
 import { resolveMonth } from "@/lib/dates";
 import { listEntriesByMonth } from "@/models/accountingModel";
+import { listOperations } from "@/models/balanceModel";
 import { findSupplyCost, getInventoryValue } from "@/models/inventoryModel";
 
 export const metadata: Metadata = {
@@ -43,11 +44,14 @@ export default async function AccountingPage({ searchParams }: AccountingPagePro
     category: pickAllowed(categoria, expenseCategories.map(({ value }) => value)),
     paymentMethod: pickAllowed(metodo, expensePaymentMethods.map(({ value }) => value)),
   };
-  const [entries, supplyCost, inventory] = await Promise.all([
+  const [entries, operations, supplyCost, inventory] = await Promise.all([
     listEntriesByMonth(month),
+    listOperations(),
     findSupplyCost(month),
     getInventoryValue(month),
   ]);
+
+  const monthOperations = operations.filter(({ date }) => date.startsWith(month));
 
   return (
     <AdminPageShell isWide title="Contabilidad" description="Ingresos, gastos y ganancia de cada mes.">
@@ -78,7 +82,7 @@ export default async function AccountingPage({ searchParams }: AccountingPagePro
       <MonthNav month={month} buildHref={(target) => `${ACCOUNTING_PATH}?mes=${target}`} />
 
       <SupplyCostStatus month={month} cost={supplyCost} />
-      <MonthSummaryPanel summary={summarizeMonth(entries, supplyCost?.amount ?? 0, inventory)} />
+      <MonthSummaryPanel summary={summarizeMonth(entries, monthOperations, supplyCost?.amount ?? 0, inventory)} />
 
       <section className="flex flex-col gap-4">
         <h2 className="text-[28px]">Movimientos</h2>
