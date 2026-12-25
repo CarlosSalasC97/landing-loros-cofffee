@@ -7,14 +7,14 @@ interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   hasError?: boolean;
 }
 
-export function TextField({ label, name, hasError = false, ...inputProps }: TextFieldProps) {
+export function TextField({ label, name, id = name, hasError = false, ...inputProps }: TextFieldProps) {
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor={name} className={fieldLabelClasses}>
+      <label htmlFor={id} className={fieldLabelClasses}>
         {label}
       </label>
       <input
-        id={name}
+        id={id}
         name={name}
         aria-invalid={hasError}
         className={fieldControlClasses}

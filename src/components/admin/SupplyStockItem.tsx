@@ -1,22 +1,18 @@
 "use client";
 
-import { useActionState, type InputHTMLAttributes } from "react";
+import { useActionState } from "react";
+import { FormError } from "@/components/ui/FormError";
+import { FormSuccess } from "@/components/ui/FormSuccess";
+import { SelectField } from "@/components/ui/SelectField";
+import { SubmitButton } from "@/components/ui/SubmitButton";
+import { TextField } from "@/components/ui/TextField";
 import { editSupply, type EditSupplyState } from "@/controllers/supplyController";
 import { supplyLimits, supplyUnits } from "@/data/supplies";
 import { formatAmount } from "@/lib/format";
 import type { SupplySummary } from "@/models/supplyModel";
 
 const initialState: EditSupplyState = {};
-const controlClasses = "min-h-10 w-full rounded-full border-2 border-cream-dark bg-white px-4";
-
-function NumberCell({ label, ...inputProps }: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
-  return (
-    <label className="flex flex-col gap-1 text-sm font-semibold">
-      {label}
-      <input type="number" inputMode="decimal" min={0} className={`${controlClasses} tabular-nums`} {...inputProps} />
-    </label>
-  );
-}
+const unitOptions = supplyUnits.map((unit) => ({ value: unit, label: unit }));
 
 export function SupplyStockItem({ id, name, unit, stock, price, priceQuantity }: SupplySummary) {
   const [state, formAction, isPending] = useActionState(editSupply, initialState);
@@ -31,36 +27,51 @@ export function SupplyStockItem({ id, name, unit, stock, price, priceQuantity }:
         </span>
       </summary>
       {/* La key vuelve a montar los campos cuando cambian los datos guardados. */}
-      <form key={`${unit}-${stock}-${price}-${priceQuantity}`} action={formAction} className="flex flex-col gap-2 pb-4" noValidate>
+      <form key={`${unit}-${stock}-${price}-${priceQuantity}`} action={formAction} className="flex flex-col gap-5 pb-5 pt-2" noValidate>
         <input type="hidden" name="supplyId" value={id} />
-        <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-4">
-          <NumberCell label="Precio (₡)" name="price" step={supplyLimits.priceStep} defaultValue={price ?? ""} />
-          <NumberCell label="Trae" name="priceQuantity" step={supplyLimits.stockStep} defaultValue={priceQuantity ?? ""} />
-          <label className="flex flex-col gap-1 text-sm font-semibold">
-            Unidad
-            <select name="unit" defaultValue={unit} className={controlClasses}>
-              {supplyUnits.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </select>
-          </label>
-          <NumberCell label="Existencia" name="stock" step={supplyLimits.stockStep} defaultValue={stock} />
-        </div>
-        <div className="flex items-center gap-3">
-          <button
-            type="submit"
-            disabled={isPending}
-            aria-label={`Guardar ${name}`}
-            className="min-h-10 cursor-pointer rounded-full border-2 border-brown px-5 text-sm font-bold text-brown hover:bg-cream-dark disabled:opacity-60"
-          >
-            {isPending ? "Guardando…" : "Guardar"}
-          </button>
-          <p role="status" className={state.error ? "text-sm text-red" : "text-sm text-green"}>
-            {state.error ?? state.success}
-          </p>
-        </div>
+        <TextField
+          label="Precio (₡)"
+          id={`price-${id}`}
+          name="price"
+          type="number"
+          inputMode="decimal"
+          min={0}
+          step={supplyLimits.priceStep}
+          defaultValue={price ?? ""}
+        />
+        <TextField
+          label="Cantidad que trae"
+          id={`priceQuantity-${id}`}
+          name="priceQuantity"
+          type="number"
+          inputMode="decimal"
+          min={0}
+          step={supplyLimits.stockStep}
+          defaultValue={priceQuantity ?? ""}
+        />
+        <SelectField
+          label="Unidad"
+          id={`unit-${id}`}
+          name="unit"
+          options={unitOptions}
+          placeholder="Elige una unidad"
+          defaultValue={unit}
+        />
+        <TextField
+          label="Existencia"
+          id={`stock-${id}`}
+          name="stock"
+          type="number"
+          inputMode="decimal"
+          min={0}
+          step={supplyLimits.stockStep}
+          defaultValue={stock}
+        />
+        <FormError message={state.error} />
+        <FormSuccess message={state.success} />
+        <SubmitButton isPending={isPending} pendingLabel="Guardando…" className="mt-1">
+          Guardar cambios
+        </SubmitButton>
       </form>
     </details>
   );

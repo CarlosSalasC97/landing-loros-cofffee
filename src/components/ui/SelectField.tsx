@@ -14,13 +14,13 @@ interface SelectFieldProps extends SelectHTMLAttributes<HTMLSelectElement> {
   hasError?: boolean;
 }
 
-export function SelectField({ label, name, options, placeholder, hasError = false, ...selectProps }: SelectFieldProps) {
+export function SelectField({ label, name, options, placeholder, id = name, hasError = false, ...selectProps }: SelectFieldProps) {
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor={name} className={fieldLabelClasses}>
+      <label htmlFor={id} className={fieldLabelClasses}>
         {label}
       </label>
-      <select id={name} name={name} aria-invalid={hasError} className={fieldControlClasses} {...selectProps}>
+      <select id={id} name={name} aria-invalid={hasError} className={fieldControlClasses} {...selectProps}>
         <option value="" disabled>
           {placeholder}
         </option>
