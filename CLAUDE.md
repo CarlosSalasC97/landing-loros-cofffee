@@ -1,0 +1,69 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+@AGENTS.md
+
+## Qué es
+
+Sitio de Loro's Coffee (Costa Rica): landing pública, "Arma tu pedido", tarjeta de lealtad digital y panel administrativo. Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 y TiDB Cloud (MySQL).
+
+El README está desactualizado: solo describe la landing y menciona CSS Modules, pero todos los estilos son Tailwind.
+
+## Comandos
+
+```bash
+npm run dev        # http://localhost:3000
+npm run build
+npm run lint
+npx tsc --noEmit   # verificación de tipos sin compilar
+```
+
+No hay framework de pruebas configurado.
+
+## Entorno y base de datos
+
+- `.env.local` necesita `DB_HOST`, `DB_USERNAME`, `DB_PASSWORD`, `DB_DATABASE` y `SESSION_SECRET`. Son opcionales `DB_PORT` (4000 por defecto) y `NEXT_PUBLIC_SITE_URL` (dominio real, para Open Graph).
+- Sin base de datos funcionan la landing y `/arma-tu-pedido`; el login, el panel y las tarjetas sí la necesitan.
+- No hay ORM ni migraciones automáticas: los `.sql` de `db/` se ejecutan a mano. Solo cubren lealtad y contabilidad; las tablas `usuarios`, `productos`, `insumos` y `recetas` existen en TiDB, pero su esquema no está en el repo.
+
+## Arquitectura
+
+El código con base de datos sigue un MVC sobre el App Router:
+
+- **`src/app/`**: páginas (Server Components). Leen datos llamando directamente a los modelos.
+- **`src/controllers/`**: Server Actions (`"use server"`). Validan el `FormData`, revisan la sesión, llaman al modelo y devuelven un estado `{ error?, success?, values? }` o redirigen.
+- **`src/models/`**: único lugar con SQL. Usan `query` y `withTransaction` de `src/lib/db.ts` y convierten las filas (columnas en español) a tipos con nombres en inglés.
+- **`src/data/`**: contenido y reglas editables: textos, menú, límites de formularios, categorías, navegación, programa de lealtad.
+- **`src/lib/`**: funciones puras y utilidades de servidor (sesión, cookies, fechas, formato).
+
+Los formularios son Client Components con `useActionState`; `values` devuelve lo escrito para no perderlo cuando hay error. Los `<select>` necesitan una `key` con su valor, porque React no reaplica `defaultValue` tras el envío.
+
+### Sesión y permisos
+
+- La sesión es un JWT en cookie (`src/lib/session.ts`). `src/proxy.ts` (el reemplazo de `middleware` en Next 16) protege `/admin/*` y `/login`, pero solo comprueba que haya sesión.
+- Cada Server Action y route handler del panel debe verificar el acceso por su cuenta: `getSession()` para cualquier usuario del personal, `requireAdmin()` (`src/lib/adminAccess.ts`) para lo exclusivo del rol `admin`, como contabilidad.
+- Para agregar una página al panel: crear la ruta en `src/app/admin`, usar `AdminPageShell` y sumarla a `src/data/adminNav.ts`. `adminOnly` solo afecta al menú; la página necesita además `requireAdmin()`.
+
+### Dos catálogos y una tabla de productos
+
+Son independientes; cambiar uno no actualiza los otros:
+
+- `src/data/products.ts`: tarjetas del catálogo en la landing.
+- `src/data/orderMenu.ts`: productos, opciones y precios de "Arma tu pedido".
+- Tabla `productos`: la que usan el panel y las recetas.
+
+### Arma tu pedido
+
+Funciona completo en el cliente: el carrito vive en `sessionStorage` (`src/lib/orderStore.ts`, con `useSyncExternalStore`), los precios se calculan en `src/lib/order.ts` y el pedido se envía como mensaje de WhatsApp. No se guarda en la base de datos.
+
+### Reglas de negocio
+
+- **Lealtad**: `clientes.sellos` guarda el saldo y `movimientos_sellos` el historial; todo cambio actualiza ambos en la misma transacción. El límite de sellos se comprueba en el `WHERE` del `UPDATE`, para que dos clics simultáneos no lo superen.
+- **Contabilidad**: los movimientos nunca se editan ni se borran, se anulan (`anulado_en`, `anulado_por`), y los totales excluyen los anulados. Solo puede haber un registro vigente de ventas por día.
+- **Fechas**: "hoy" se calcula en hora de Costa Rica con `src/lib/dates.ts`. Las fechas viajan como texto `YYYY-MM-DD`; usar esas funciones en lugar de `new Date()` directo.
+
+## Convenciones
+
+- Identificadores en inglés; textos de la interfaz, rutas, parámetros de URL, tablas y columnas en español.
+- Los colores, fuentes y radios de la marca son tokens de Tailwind definidos en el `@theme` de `src/app/globals.css` (`bg-cream`, `text-brown`, `font-heading`…).
