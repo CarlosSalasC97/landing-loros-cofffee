@@ -1,4 +1,5 @@
-import { expenseCategories } from "@/data/accounting";
+import { ADVERTISING_CATEGORY, EQUIPMENT_CATEGORY, expenseCategories } from "@/data/accounting";
+import type { PaymentMethod } from "@/types/accounting";
 import type { Account } from "@/types/ledger";
 
 export const REPORTS_PATH = "/admin/contabilidad/reportes";
@@ -12,7 +13,7 @@ export const RETAINED_EARNINGS = "utilidades_acumuladas";
 export const SALES_INCOME = "ingresos_ventas";
 export const PROFIT_AND_LOSS_LABEL = "Ganancias y pérdidas";
 
-const FIXED_ASSETS = "activos_fijos";
+export const FIXED_ASSETS = "activos_fijos";
 const CASH_CAPITAL = "capital_monetario";
 const IN_KIND_CAPITAL = "capital_especies";
 
@@ -56,6 +57,42 @@ export const operationTypes: OperationType[] = [
   { value: "equipo_efectivo", label: "Compra de equipo en efectivo", debit: FIXED_ASSETS, credit: CASH },
   { value: "equipo_banco", label: "Compra de equipo desde el banco", debit: FIXED_ASSETS, credit: BANK },
 ];
+
+export interface ExpenseOperation {
+  value: string;
+  label: string;
+  category: string;
+  paymentMethod: PaymentMethod;
+}
+
+// Se guardan como movimientos, no como operaciones: así cuentan en el mes y, a crédito, admiten abonos.
+export const expenseOperations: ExpenseOperation[] = [
+  { value: "equipo_credito", label: "Compra de equipo a crédito", category: EQUIPMENT_CATEGORY, paymentMethod: "credito" },
+  {
+    value: "publicidad_efectivo",
+    label: "Compra de servicios publicitarios en efectivo",
+    category: ADVERTISING_CATEGORY,
+    paymentMethod: "efectivo",
+  },
+  {
+    value: "publicidad_banco",
+    label: "Compra de servicios publicitarios desde el banco",
+    category: ADVERTISING_CATEGORY,
+    paymentMethod: "sinpe",
+  },
+  {
+    value: "publicidad_credito",
+    label: "Compra de servicios publicitarios a crédito",
+    category: ADVERTISING_CATEGORY,
+    paymentMethod: "credito",
+  },
+];
+
+export const operationOptions = [...operationTypes, ...expenseOperations];
+
+export function findExpenseOperation(value: string): ExpenseOperation | undefined {
+  return expenseOperations.find((operation) => operation.value === value);
+}
 
 export function findOperationType(value: string): OperationType | undefined {
   return operationTypes.find((operation) => operation.value === value);

@@ -6,6 +6,10 @@ export const ACCOUNTING_PATH = "/admin/contabilidad";
 export const SALES_CATEGORY = "ventas";
 export const SUPPLIES_CATEGORY = "insumos";
 export const SUPPLY_COST_LABEL = "Costo de insumos";
+export const ADVERTISING_CATEGORY = "publicidad";
+export const EQUIPMENT_CATEGORY = "equipo";
+// Comprar insumos o equipo no resta ganancia: se convierte en un activo del negocio.
+export const assetCategories = [SUPPLIES_CATEGORY, EQUIPMENT_CATEGORY];
 
 export const paymentMethods: Array<{ value: PaymentMethod; label: string }> = [
   { value: "efectivo", label: "Efectivo" },
@@ -21,7 +25,7 @@ export const expensePaymentMethods: typeof paymentMethods = [
 export const expenseCategories: SelectOption[] = [
   { value: SUPPLIES_CATEGORY, label: "Insumos" },
   { value: "reparacion", label: "Reparación" },
-  { value: "publicidad", label: "Publicidad" },
+  { value: ADVERTISING_CATEGORY, label: "Publicidad" },
   { value: "luz", label: "Servicio de luz" },
   { value: "agua", label: "Servicio de agua" },
   { value: "salarios", label: "Salarios" },
@@ -46,7 +50,11 @@ export const accountingLimits = {
 };
 
 const categoryLabels = new Map(
-  [{ value: SALES_CATEGORY, label: "Ventas" }, ...expenseCategories].map(({ value, label }) => [value, label]),
+  [
+    { value: SALES_CATEGORY, label: "Ventas" },
+    { value: EQUIPMENT_CATEGORY, label: "Equipo" },
+    ...expenseCategories,
+  ].map(({ value, label }) => [value, label]),
 );
 const methodLabels = new Map<string, string>(expensePaymentMethods.map(({ value, label }) => [value, label]));
 

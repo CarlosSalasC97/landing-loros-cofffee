@@ -15,7 +15,7 @@ import { getToday, isValidDate, isValidMonth } from "@/lib/dates";
 import { formatAmount } from "@/lib/format";
 import { readField } from "@/lib/formData";
 import { supplyLimits } from "@/data/supplies";
-import { findOperationType, isDebtPayment } from "@/data/ledger";
+import { findExpenseOperation, findOperationType, isDebtPayment, type ExpenseOperation } from "@/data/ledger";
 import { createEntries, hasActiveSales, voidEntry } from "@/models/accountingModel";
 import { createOperation, voidOperation } from "@/models/balanceModel";
 import { createSupplyCost, hasActiveSupplyCost, voidSupplyCost } from "@/models/inventoryModel";
@@ -211,12 +211,42 @@ export async function voidMonthlySupplyCost(formData: FormData): Promise<void> {
   revalidateAccounting();
 }
 
+async function registerPurchase(
+  { label, category, paymentMethod }: ExpenseOperation,
+  userId: number,
+  values: Record<string, string>,
+): Promise<AccountingFormState> {
+  const amount = parseAmount(values.amount);
+
+  if (!isAllowedDate(values.date)) return { error: INVALID_DATE_MESSAGE, values };
+  if (!amount) return { error: "Escribe un monto mayor que cero, con máximo dos decimales.", values };
+  if (values.supplier.length > accountingLimits.supplierMaxLength || values.note.length > accountingLimits.noteMaxLength) {
+    return { error: "Acorta el proveedor o la nota.", values };
+  }
+
+  const entry: NewAccountingEntry = {
+    date: values.date,
+    type: "gasto",
+    category,
+    paymentMethod,
+    amount,
+    supplier: values.supplier || null,
+    receipt: null,
+    note: values.note || null,
+  };
+  const successMessage = `${label}: ${formatAmount(amount)}. Quedó en los movimientos de Contabilidad.`;
+  return saveEntries([entry], userId, successMessage, values);
+}
+
 export async function registerOperation(
   _previousState: AccountingFormState,
   formData: FormData,
 ): Promise<AccountingFormState> {
   const { userId } = await requireAdmin();
-  const values = readValues(formData, ["operation", "debt", "date", "amount", "note"]);
+  const values = readValues(formData, ["operation", "debt", "date", "amount", "supplier", "note"]);
+  const purchase = findExpenseOperation(values.operation);
+  if (purchase) return registerPurchase(purchase, userId, values);
+
   const type = findOperationType(values.operation);
   const amount = parseAmount(values.amount);
 

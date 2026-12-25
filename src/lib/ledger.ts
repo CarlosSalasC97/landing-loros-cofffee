@@ -1,9 +1,10 @@
-import { getCategoryLabel, SUPPLIES_CATEGORY, SUPPLY_COST_LABEL } from "@/data/accounting";
+import { EQUIPMENT_CATEGORY, getCategoryLabel, SUPPLIES_CATEGORY, SUPPLY_COST_LABEL } from "@/data/accounting";
 import {
   accounts,
   BANK,
   CASH,
   findOperationType,
+  FIXED_ASSETS,
   getExpenseAccount,
   PAYABLES,
   PROFIT_AND_LOSS_LABEL,
@@ -31,6 +32,10 @@ const accountByMethod: Record<PaymentMethod, string> = {
   tarjeta: BANK,
   credito: PAYABLES,
 };
+const assetAccountByCategory = new Map([
+  [SUPPLIES_CATEGORY, SUPPLY_INVENTORY],
+  [EQUIPMENT_CATEGORY, FIXED_ASSETS],
+]);
 const accountByCode = new Map(accounts.map((account) => [account.code, account]));
 
 export interface LedgerSources {
@@ -64,7 +69,7 @@ function toEntryPosting(entry: AccountingEntry): Posting {
   const description = describe(getCategoryLabel(entry.category), entry.supplier, entry.note);
   const base = { date: entry.date, amount: entry.amount, description };
   if (entry.type === "ingreso") return { ...base, debit: moneyAccount, credit: SALES_INCOME };
-  const debit = entry.category === SUPPLIES_CATEGORY ? SUPPLY_INVENTORY : getExpenseAccount(entry.category);
+  const debit = assetAccountByCategory.get(entry.category) ?? getExpenseAccount(entry.category);
   return { ...base, debit, credit: moneyAccount };
 }
 

@@ -8,7 +8,7 @@ import { SubmitButton } from "@/components/ui/SubmitButton";
 import { TextField } from "@/components/ui/TextField";
 import { registerOperation, type AccountingFormState } from "@/controllers/accountingController";
 import { accountingLimits, getCategoryLabel } from "@/data/accounting";
-import { isDebtPayment, operationTypes } from "@/data/ledger";
+import { findExpenseOperation, isDebtPayment, operationOptions } from "@/data/ledger";
 import { formatDay } from "@/lib/dates";
 import { formatAmount } from "@/lib/format";
 import type { Debt } from "@/types/ledger";
@@ -27,6 +27,7 @@ export function OperationForm({ today, debts }: { today: string; debts: Debt[] }
   const [picked, setPicked] = useState({ state, operation: "" });
   const operation = picked.state === state ? picked.operation : (state.values?.operation ?? "");
   const isPayment = isDebtPayment(operation);
+  const isPurchase = Boolean(findExpenseOperation(operation));
 
   return (
     <form action={formAction} className="flex flex-col gap-5" noValidate>
@@ -34,7 +35,7 @@ export function OperationForm({ today, debts }: { today: string; debts: Debt[] }
         key={`operation-${state.values?.operation}`}
         label="Operación"
         name="operation"
-        options={operationTypes}
+        options={operationOptions}
         placeholder="Elige qué vas a registrar"
         defaultValue={state.values?.operation ?? ""}
         onChange={(event) => setPicked({ state, operation: event.target.value })}
@@ -42,7 +43,7 @@ export function OperationForm({ today, debts }: { today: string; debts: Debt[] }
         hasError={hasError}
       />
       {isPayment && debts.length === 0 && (
-        <p className="text-muted">No hay cuentas por pagar. Se crean al registrar un gasto con el método “A crédito”.</p>
+        <p className="text-muted">No hay cuentas por pagar. Se crean al comprar o registrar un gasto a crédito.</p>
       )}
       {isPayment && debts.length > 0 && (
         <SelectField
@@ -78,6 +79,15 @@ export function OperationForm({ today, debts }: { today: string; debts: Debt[] }
         required
         hasError={hasError}
       />
+      {isPurchase && (
+        <TextField
+          label="Proveedor (opcional)"
+          name="supplier"
+          type="text"
+          maxLength={accountingLimits.supplierMaxLength}
+          defaultValue={state.values?.supplier}
+        />
+      )}
       <TextField
         label="Nota (opcional)"
         name="note"

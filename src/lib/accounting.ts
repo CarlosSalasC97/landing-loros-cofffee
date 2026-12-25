@@ -1,4 +1,5 @@
 import {
+  assetCategories,
   entryTypeLabels,
   expenseCategories,
   getCategoryLabel,
@@ -37,8 +38,8 @@ export function summarizeMonth(entries: AccountingEntry[], supplyCost: number, i
   const expenses = activeEntries.filter((entry) => entry.type === "gasto");
   const supplyPurchases = expenses.filter((entry) => entry.category === SUPPLIES_CATEGORY);
   const incomeTotal = sumAmounts(incomes);
-  // Comprar insumos no es un gasto: queda en inventario y solo se descuenta lo consumido.
-  const operatingExpenses = expenses.filter((entry) => entry.category !== SUPPLIES_CATEGORY);
+  // De los insumos solo se descuenta lo consumido, que llega en supplyCost.
+  const operatingExpenses = expenses.filter((entry) => !assetCategories.includes(entry.category));
   const expensesTotal = Math.round((sumAmounts(operatingExpenses) + supplyCost) * 100) / 100;
 
   return {
