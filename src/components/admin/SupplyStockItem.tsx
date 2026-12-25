@@ -3,6 +3,7 @@
 import { useActionState, type InputHTMLAttributes } from "react";
 import { editSupply, type EditSupplyState } from "@/controllers/supplyController";
 import { supplyLimits, supplyUnits } from "@/data/supplies";
+import { formatAmount } from "@/lib/format";
 import type { SupplySummary } from "@/models/supplyModel";
 
 const initialState: EditSupplyState = {};
@@ -21,11 +22,17 @@ export function SupplyStockItem({ id, name, unit, stock, price, priceQuantity }:
   const [state, formAction, isPending] = useActionState(editSupply, initialState);
 
   return (
-    <li className="border-b border-cream-dark py-4 last:border-b-0">
+    <details>
+      <summary className="flex min-h-11 cursor-pointer items-center gap-3 py-2">
+        <span className="min-w-0 flex-1 truncate font-semibold">{name}</span>
+        <span className="shrink-0 text-sm tabular-nums text-muted">
+          {stock} {unit}
+          {price !== null && ` · ${formatAmount(price)} / ${priceQuantity} ${unit}`}
+        </span>
+      </summary>
       {/* La key vuelve a montar los campos cuando cambian los datos guardados. */}
-      <form key={`${unit}-${stock}-${price}-${priceQuantity}`} action={formAction} className="flex flex-col gap-2" noValidate>
+      <form key={`${unit}-${stock}-${price}-${priceQuantity}`} action={formAction} className="flex flex-col gap-2 pb-4" noValidate>
         <input type="hidden" name="supplyId" value={id} />
-        <p className="font-bold">{name}</p>
         <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-4">
           <NumberCell label="Precio (₡)" name="price" step={supplyLimits.priceStep} defaultValue={price ?? ""} />
           <NumberCell label="Trae" name="priceQuantity" step={supplyLimits.stockStep} defaultValue={priceQuantity ?? ""} />
@@ -55,6 +62,6 @@ export function SupplyStockItem({ id, name, unit, stock, price, priceQuantity }:
           </p>
         </div>
       </form>
-    </li>
+    </details>
   );
 }

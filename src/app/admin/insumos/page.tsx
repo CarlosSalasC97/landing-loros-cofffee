@@ -17,8 +17,13 @@ export default async function SuppliesPage() {
   const supplies = await listSupplies();
 
   return (
-    <AdminPageShell title="Insumos" description="Registra cada insumo y edita su precio o su existencia cuando cambien.">
-      <SupplyForm />
+    <AdminPageShell title="Insumos" description="Toca un insumo para editar su precio, unidad o existencia.">
+      <details className="rounded-card border-2 border-cream-dark bg-white px-5">
+        <summary className="min-h-12 cursor-pointer content-center font-bold">Nuevo insumo</summary>
+        <div className="pb-5 pt-2">
+          <SupplyForm />
+        </div>
+      </details>
       <SupplyStockList supplies={supplies} />
     </AdminPageShell>
   );
