@@ -8,8 +8,6 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Sitio de Loro's Coffee (Costa Rica): landing pública, "Arma tu pedido", tarjeta de lealtad digital y panel administrativo. Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 y TiDB Cloud (MySQL).
 
-El README está desactualizado: solo describe la landing y menciona CSS Modules, pero todos los estilos son Tailwind.
-
 ## Comandos
 
 ```bash
