@@ -1,0 +1,52 @@
+import type { SelectOption } from "@/components/ui/SelectField";
+import type { EntryType, PaymentMethod } from "@/types/accounting";
+
+export const ACCOUNTING_PATH = "/admin/contabilidad";
+
+export const SALES_CATEGORY = "ventas";
+export const SUPPLIES_CATEGORY = "insumos";
+
+export const paymentMethods: Array<{ value: PaymentMethod; label: string }> = [
+  { value: "efectivo", label: "Efectivo" },
+  { value: "sinpe", label: "SINPE Móvil" },
+  { value: "tarjeta", label: "Tarjeta" },
+];
+
+export const expenseCategories: SelectOption[] = [
+  { value: SUPPLIES_CATEGORY, label: "Insumos" },
+  { value: "reparacion", label: "Reparación" },
+  { value: "publicidad", label: "Publicidad" },
+  { value: "luz", label: "Servicio de luz" },
+  { value: "agua", label: "Servicio de agua" },
+  { value: "salarios", label: "Salarios" },
+  { value: "gasolina", label: "Gasolina" },
+  { value: "papeleria", label: "Papelería" },
+  { value: "alquiler", label: "Alquiler" },
+  { value: "fletes", label: "Fletes" },
+];
+
+export const entryTypeLabels: Record<EntryType, string> = {
+  ingreso: "Ingreso",
+  gasto: "Gasto",
+};
+
+export const accountingLimits = {
+  amountMax: 99_999_999,
+  amountStep: 0.01,
+  supplierMaxLength: 100,
+  receiptMaxLength: 50,
+  noteMaxLength: 255,
+};
+
+const categoryLabels = new Map(
+  [{ value: SALES_CATEGORY, label: "Ventas" }, ...expenseCategories].map(({ value, label }) => [value, label]),
+);
+const methodLabels = new Map<string, string>(paymentMethods.map(({ value, label }) => [value, label]));
+
+export function getCategoryLabel(category: string): string {
+  return categoryLabels.get(category) ?? category;
+}
+
+export function getMethodLabel(method: string): string {
+  return methodLabels.get(method) ?? method;
+}

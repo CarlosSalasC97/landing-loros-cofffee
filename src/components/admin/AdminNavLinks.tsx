@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ADMIN_HOME, adminNavLinks } from "@/data/adminNav";
+import { ADMIN_HOME } from "@/data/adminNav";
 import { cn } from "@/lib/cn";
+import type { NavLink } from "@/types";
 
 type Layout = "bar" | "drawer";
 
@@ -22,12 +23,12 @@ function isActiveLink(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function AdminNavLinks({ layout }: { layout: Layout }) {
+export function AdminNavLinks({ layout, links }: { layout: Layout; links: NavLink[] }) {
   const pathname = usePathname();
 
   return (
     <ul className={listStyles[layout]}>
-      {adminNavLinks.map((link) => {
+      {links.map((link) => {
         const isActive = isActiveLink(pathname, link.href);
         return (
           <li key={link.href}>

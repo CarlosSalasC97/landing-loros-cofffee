@@ -4,8 +4,10 @@ import { AdminNavLinks } from "@/components/admin/AdminNavLinks";
 import { LogoutButton } from "@/components/admin/LogoutButton";
 import { Container } from "@/components/ui/Container";
 import { SideDrawer } from "@/components/ui/SideDrawer";
-import { ADMIN_HOME } from "@/data/adminNav";
+import { ADMIN_HOME, adminNavLinks } from "@/data/adminNav";
 import { siteConfig } from "@/data/site";
+import { isAdmin } from "@/lib/adminAccess";
+import { getSession } from "@/lib/session";
 
 function AdminBrand() {
   return (
@@ -19,20 +21,23 @@ function AdminBrand() {
   );
 }
 
-export function AdminHeader() {
+export async function AdminHeader() {
+  const userIsAdmin = isAdmin(await getSession());
+  const links = adminNavLinks.filter((link) => !link.adminOnly || userIsAdmin);
+
   return (
     <header className="sticky top-0 z-10 border-b-[3px] border-orange bg-black text-cream">
       <Container className="flex items-center justify-between gap-x-6 py-2.5">
         <AdminBrand />
 
         <nav aria-label="Navegación del panel" className="hidden flex-1 lg:block">
-          <AdminNavLinks layout="bar" />
+          <AdminNavLinks layout="bar" links={links} />
         </nav>
         <LogoutButton className="hidden lg:block" />
 
         <SideDrawer id="menu-panel" label="Menú del panel" header={<AdminBrand />} footer={<LogoutButton />}>
           <nav aria-label="Navegación del panel">
-            <AdminNavLinks layout="drawer" />
+            <AdminNavLinks layout="drawer" links={links} />
           </nav>
         </SideDrawer>
       </Container>
