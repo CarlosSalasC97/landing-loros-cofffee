@@ -13,7 +13,11 @@ Sitio web de Loro's Coffee, cafetería de Río Claro, Puntarenas (Costa Rica). H
 | `/login` | Ingreso del personal |
 | `/admin` | Panel: agregar sellos y canjear premios |
 | `/admin/insumos`, `/admin/productos`, `/admin/recetas` | Registro de insumos, productos y recetas |
-| `/admin/contabilidad` | Ventas, gastos, resumen mensual y exportación a Excel (solo rol `admin`) |
+| `/admin/comandas` | Registro de comandas del mostrador |
+| `/admin/comandas/reporte` | Venta del día, créditos pendientes, exportación a Excel y cierre hacia Contabilidad (el cierre, solo `admin`) |
+| `/admin/contabilidad` | Ventas, gastos, costo de insumos, resumen mensual y exportación a CSV (solo rol `admin`) |
+| `/admin/contabilidad/operaciones` | Capital, traslados, abonos, compra, baja y venta de equipo (solo `admin`) |
+| `/admin/contabilidad/reportes` | Estado de resultados, mayor, balances, cierre y diario, con exportación a Excel (solo `admin`) |
 
 ## Cómo ejecutarlo
 
@@ -65,10 +69,18 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 
 Los scripts de `db/` se ejecutan a mano en TiDB:
 
-- `tarjetas-lealtad.sql`: clientes e historial de sellos.
-- `contabilidad.sql`: ingresos y gastos.
+| Script | Contenido | Requiere antes |
+| --- | --- | --- |
+| `tarjetas-lealtad.sql` | Clientes e historial de sellos | `usuarios` |
+| `comandas.sql` | Comandas y sus productos | `usuarios` |
+| `contabilidad.sql` | Ingresos y gastos | `usuarios` |
+| `inventario.sql` | Compras de insumos y costo mensual | `contabilidad.sql`, `insumos` |
+| `operaciones-balance.sql` | Capital, equipo, traslados, abonos y ventas a crédito | `contabilidad.sql` |
+| `insumos-iniciales.sql` | Lista inicial de insumos (solo datos; una vez) | `insumos` |
 
-Ambos dependen de la tabla `usuarios`, que debe existir antes. El repositorio no incluye el esquema de `usuarios`, `productos`, `insumos` ni `recetas`.
+El repositorio no incluye el esquema de `usuarios`, `productos`, `insumos` ni `recetas`.
+
+El servidor de desarrollo usa la misma base que indique `.env.local`: lo que se registre al probar queda guardado.
 
 ## Estructura
 
@@ -94,11 +106,14 @@ Casi todo el contenido editable está en `src/data/`:
 | --- | --- |
 | `site.ts` | Nombre, WhatsApp, dirección, horario, mapa y menú de navegación |
 | `products.ts` | Productos del catálogo de la página principal |
-| `orderMenu.ts` | Productos, opciones y precios de "Arma tu pedido" |
+| `orderMenu.ts` | Productos, opciones y precios de "Arma tu pedido" y de las comandas |
 | `loyalty.ts` | Sellos necesarios, sellos de bienvenida y premio |
 | `social.ts` | Perfiles y publicaciones de Instagram y TikTok |
 | `team.ts` | Foto y reel de la familia |
 | `accounting.ts` | Categorías de gasto y métodos de pago |
+| `ledger.ts` | Cuentas contables, operaciones y reportes |
+| `comandas.ts` | Formas de pago y límites de las comandas |
+| `adminNav.ts` | Menú del panel |
 | `supplies.ts` | Unidades de los insumos |
 
 `products.ts`, `orderMenu.ts` y los productos registrados en el panel son independientes: cambiar uno no actualiza los otros.
