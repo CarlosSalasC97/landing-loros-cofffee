@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Qué es
 
-Sitio de Loro's Coffee (Costa Rica): landing pública, "Arma tu pedido", tarjeta de lealtad digital y panel administrativo. Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 y TiDB Cloud (MySQL).
+Sitio de Loro's Coffee (Costa Rica): landing pública, "Arma tu pedido", tarjeta de lealtad digital y panel administrativo (sellos, comandas, insumos, productos, recetas y contabilidad). Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 y TiDB Cloud (MySQL).
 
 ## Comandos
 
@@ -17,13 +17,13 @@ npm run lint
 npx tsc --noEmit   # verificación de tipos sin compilar
 ```
 
-No hay framework de pruebas configurado.
+No hay framework de pruebas configurado. Ten presente que `npm run dev` usa la base real: lo que se registre al probar queda guardado.
 
 ## Entorno y base de datos
 
 - `.env.local` necesita `DB_HOST`, `DB_USERNAME`, `DB_PASSWORD`, `DB_DATABASE` y `SESSION_SECRET`. Son opcionales `DB_PORT` (4000 por defecto) y `NEXT_PUBLIC_SITE_URL` (dominio real, para Open Graph).
 - Sin base de datos funcionan la landing y `/arma-tu-pedido`; el login, el panel y las tarjetas sí la necesitan.
-- No hay ORM ni migraciones automáticas: los `.sql` de `db/` se ejecutan a mano. Solo cubren lealtad, comandas, contabilidad, inventario y operaciones de balance; las tablas `usuarios`, `productos`, `insumos` y `recetas` existen en TiDB, pero su esquema no está en el repo.
+- No hay ORM ni migraciones automáticas: los `.sql` de `db/` se ejecutan a mano. `usuarios` debe existir antes; luego `contabilidad.sql`, `inventario.sql` y `operaciones-balance.sql`, en ese orden. `tarjetas-lealtad.sql` y `comandas.sql` son independientes e `insumos-iniciales.sql` solo carga datos. El esquema de `usuarios`, `productos`, `insumos` y `recetas` no está en el repo.
 
 ## Arquitectura
 
@@ -40,7 +40,7 @@ Los formularios son Client Components con `useActionState`; `values` devuelve lo
 ### Sesión y permisos
 
 - La sesión es un JWT en cookie (`src/lib/session.ts`). `src/proxy.ts` (el reemplazo de `middleware` en Next 16) protege `/admin/*` y `/login`, pero solo comprueba que haya sesión.
-- Cada Server Action y route handler del panel debe verificar el acceso por su cuenta: `getSession()` para cualquier usuario del personal, `requireAdmin()` (`src/lib/adminAccess.ts`) para lo exclusivo del rol `admin`, como contabilidad.
+- Cada Server Action y route handler del panel debe verificar el acceso por su cuenta: `requireStaff()` o `getSession()` para cualquier usuario del personal, `requireAdmin()` para lo exclusivo del rol `admin`, como contabilidad y el cierre de comandas (`src/lib/adminAccess.ts`).
 - Para agregar una página al panel: crear la ruta en `src/app/admin`, usar `AdminPageShell` y sumarla a `src/data/adminNav.ts`. `adminOnly` solo afecta al menú; la página necesita además `requireAdmin()`.
 
 ### Dos catálogos y una tabla de productos
@@ -55,12 +55,21 @@ Son independientes; cambiar uno no actualiza los otros:
 
 Funciona completo en el cliente: el carrito vive en `sessionStorage` (`src/lib/orderStore.ts`, con `useSyncExternalStore`), los precios se calculan en `src/lib/order.ts` y el pedido se envía como mensaje de WhatsApp. No se guarda en la base de datos.
 
+Las comandas del panel reutilizan `MenuPicker` y `OrderItemList`, pero guardan el carrito en estado local para no mezclarlo con el pedido público.
+
+### Exportaciones
+
+- Movimientos del mes: CSV (`buildEntriesCsv`).
+- Reportes contables y ventas del día: `.xlsx` con `write-excel-file`; las hojas se arman en `src/lib/*Workbook.ts` y se responden con `xlsxResponse`.
+
 ### Reglas de negocio
 
-- **Comandas**: se registran en el panel con el menú y los precios de `orderMenu.ts`, recalculados en el servidor; se anulan, no se borran. El cierre del día crea en Contabilidad las ventas cobradas (un crédito cuenta el día en que se paga), y un día cerrado ya no admite cambios.
+- **Comandas**: se guardan con los precios de `orderMenu.ts`, recalculados en el servidor; se anulan, no se borran. El cierre del día crea en Contabilidad las ventas cobradas (un crédito cuenta el día en que se paga), y un día cerrado ya no admite cambios. El consecutivo es `MAX(numero) + 1` con llave única, porque el `AUTO_INCREMENT` de TiDB deja saltos.
 - **Lealtad**: `clientes.sellos` guarda el saldo y `movimientos_sellos` el historial; todo cambio actualiza ambos en la misma transacción. El límite de sellos se comprueba en el `WHERE` del `UPDATE`, para que dos clics simultáneos no lo superen.
 - **Contabilidad**: los movimientos nunca se editan ni se borran, se anulan (`anulado_en`, `anulado_por`), y los totales excluyen los anulados. Solo puede haber un registro vigente de ventas por día.
-- **Inventario**: comprar insumos (gasto de categoría `insumos`) no resta ganancia; suma al inventario en colones y, si se detallan, a `insumos.existencia`. El equipo comprado a crédito también es un movimiento (categoría `equipo`) y tampoco resta ganancia. No se deprecia: dar de baja equipo resta su costo como pérdida, y venderlo se registra aparte como ingreso; ambas operaciones también cuentan en el resumen del mes. La ganancia del mes es ventas − gastos operativos − costo de insumos, que se registra una vez por mes en `costos_insumos`.
+- **Inventario**: comprar insumos (gasto de categoría `insumos`) no resta ganancia; suma al inventario en colones y, si se detallan, a `insumos.existencia`. La ganancia del mes es ventas − gastos operativos − costo de insumos, que se registra una vez por mes en `costos_insumos`.
+- **Equipo**: comprarlo no resta ganancia y no se deprecia. Dar de baja resta su costo como pérdida y venderlo se registra aparte como ingreso; ambas cuentan también en el resumen del mes.
+- **Capital, traslados y abonos**: la publicidad y el equipo a crédito que se eligen en esa pantalla se guardan como movimientos (`expenseOperations`), no en `operaciones_balance`, para que cuenten en el mes y admitan abonos.
 - **Reportes contables**: diario, mayor, balances y cierre no se guardan; `src/lib/ledger.ts` los calcula por partida doble desde `movimientos_contables`, `costos_insumos` y `operaciones_balance` (capital, equipo, traslados y abonos). Las cuentas y operaciones están en `src/data/ledger.ts`. Efectivo va a Efectivo; SINPE y tarjeta, a Banco; `credito`, a Cuentas por pagar. La ganancia de meses anteriores queda en Utilidades acumuladas.
 - **Fechas**: "hoy" se calcula en hora de Costa Rica con `src/lib/dates.ts`. Las fechas viajan como texto `YYYY-MM-DD`; usar esas funciones en lugar de `new Date()` directo.
 
