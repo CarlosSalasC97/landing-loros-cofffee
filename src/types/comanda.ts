@@ -1,0 +1,34 @@
+import type { OrderItem } from "@/types/order";
+
+export type CollectedMethod = "efectivo" | "sinpe";
+
+export type ComandaPaymentMethod = CollectedMethod | "credito";
+
+export interface ComandaLine {
+  product: string;
+  detail: string;
+  quantity: number;
+  unitPrice: number;
+}
+
+export interface NewComanda {
+  date: string;
+  customer: string;
+  paymentMethod: ComandaPaymentMethod;
+  total: number;
+  lines: ComandaLine[];
+}
+
+export interface Comanda extends NewComanda {
+  id: number;
+  number: number;
+  paidOn: string | null;
+  paidWith: CollectedMethod | null;
+  isVoided: boolean;
+}
+
+export interface ComandaInput {
+  customer: string;
+  paymentMethod: string;
+  items: OrderItem[];
+}

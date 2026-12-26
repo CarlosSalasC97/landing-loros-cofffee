@@ -58,3 +58,7 @@ export function formatDate(date: string): string {
 export function formatDay(date: string): string {
   return dayFormatter.format(toUtcDate(date));
 }
+
+export function resolveDate(date: string | null | undefined): string {
+  return date && isValidDate(date) ? date : getToday();
+}

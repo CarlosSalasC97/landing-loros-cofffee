@@ -23,7 +23,7 @@ No hay framework de pruebas configurado.
 
 - `.env.local` necesita `DB_HOST`, `DB_USERNAME`, `DB_PASSWORD`, `DB_DATABASE` y `SESSION_SECRET`. Son opcionales `DB_PORT` (4000 por defecto) y `NEXT_PUBLIC_SITE_URL` (dominio real, para Open Graph).
 - Sin base de datos funcionan la landing y `/arma-tu-pedido`; el login, el panel y las tarjetas sí la necesitan.
-- No hay ORM ni migraciones automáticas: los `.sql` de `db/` se ejecutan a mano. Solo cubren lealtad, contabilidad, inventario y operaciones de balance; las tablas `usuarios`, `productos`, `insumos` y `recetas` existen en TiDB, pero su esquema no está en el repo.
+- No hay ORM ni migraciones automáticas: los `.sql` de `db/` se ejecutan a mano. Solo cubren lealtad, comandas, contabilidad, inventario y operaciones de balance; las tablas `usuarios`, `productos`, `insumos` y `recetas` existen en TiDB, pero su esquema no está en el repo.
 
 ## Arquitectura
 
@@ -57,6 +57,7 @@ Funciona completo en el cliente: el carrito vive en `sessionStorage` (`src/lib/o
 
 ### Reglas de negocio
 
+- **Comandas**: se registran en el panel con el menú y los precios de `orderMenu.ts`, recalculados en el servidor; se anulan, no se borran. El cierre del día crea en Contabilidad las ventas cobradas (un crédito cuenta el día en que se paga), y un día cerrado ya no admite cambios.
 - **Lealtad**: `clientes.sellos` guarda el saldo y `movimientos_sellos` el historial; todo cambio actualiza ambos en la misma transacción. El límite de sellos se comprueba en el `WHERE` del `UPDATE`, para que dos clics simultáneos no lo superen.
 - **Contabilidad**: los movimientos nunca se editan ni se borran, se anulan (`anulado_en`, `anulado_por`), y los totales excluyen los anulados. Solo puede haber un registro vigente de ventas por día.
 - **Inventario**: comprar insumos (gasto de categoría `insumos`) no resta ganancia; suma al inventario en colones y, si se detallan, a `insumos.existencia`. El equipo comprado a crédito también es un movimiento (categoría `equipo`) y tampoco resta ganancia. No se deprecia: dar de baja equipo resta su costo como pérdida, y venderlo se registra aparte como ingreso; ambas operaciones también cuentan en el resumen del mes. La ganancia del mes es ventas − gastos operativos − costo de insumos, que se registra una vez por mes en `costos_insumos`.

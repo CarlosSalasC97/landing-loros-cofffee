@@ -1,0 +1,108 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { ACCOUNTING_PATH, SALES_CATEGORY } from "@/data/accounting";
+import { CLOSING_NOTE, collectedMethods, comandaPaymentMethods, COMANDAS_PATH } from "@/data/comandas";
+import { CUSTOMER_NAME_MAX_LENGTH } from "@/data/orderMenu";
+import { requireAdmin, requireStaff } from "@/lib/adminAccess";
+import { buildComandaLines, calculateComandaTotal, summarizeDay } from "@/lib/comandas";
+import { getToday, isValidDate } from "@/lib/dates";
+import { formatAmount } from "@/lib/format";
+import { readField } from "@/lib/formData";
+import { createEntries, hasActiveSales } from "@/models/accountingModel";
+import { createComanda, findComandaDates, listComandasByDate, payCredit, voidComanda } from "@/models/comandaModel";
+import type { ComandaInput } from "@/types/comanda";
+
+export interface ComandaState {
+  error?: string;
+  success?: string;
+}
+
+const CLOSED_DAY_MESSAGE = "Las ventas de ese día ya están en Contabilidad. Anúlalas allí antes de cambiar sus comandas.";
+
+function readComandaId(formData: FormData): number | null {
+  const id = Number(readField(formData, "comandaId"));
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
+export async function registerComanda({ customer, paymentMethod, items }: ComandaInput): Promise<ComandaState> {
+  const { userId } = await requireStaff();
+  const name = customer.trim();
+  const method = comandaPaymentMethods.find(({ value }) => value === paymentMethod);
+  const lines = buildComandaLines(items);
+
+  if (!name || name.length > CUSTOMER_NAME_MAX_LENGTH) return { error: "Escribe el nombre del cliente." };
+  if (!method) return { error: "Elige la forma de pago." };
+  if (!lines) return { error: "Revisa los productos de la comanda." };
+
+  const date = getToday();
+  const total = calculateComandaTotal(lines);
+  try {
+    if (await hasActiveSales(date)) return { error: CLOSED_DAY_MESSAGE };
+    const number = await createComanda({ date, customer: name, paymentMethod: method.value, total, lines }, userId);
+    revalidatePath(COMANDAS_PATH, "layout");
+    return { success: `Comanda #${number} de ${name}: ${formatAmount(total)}.` };
+  } catch (error) {
+    console.error("Error al guardar la comanda:", error);
+    return { error: "No pudimos guardar la comanda. Intenta de nuevo." };
+  }
+}
+
+export async function voidComandaAction(_previousState: ComandaState, formData: FormData): Promise<ComandaState> {
+  const { userId } = await requireStaff();
+  const comandaId = readComandaId(formData);
+  const dates = comandaId && (await findComandaDates(comandaId));
+  if (!comandaId || !dates) return { error: "No encontramos la comanda." };
+  const isClosed = (await hasActiveSales(dates.date)) || (dates.paidOn !== null && (await hasActiveSales(dates.paidOn)));
+  if (isClosed) return { error: CLOSED_DAY_MESSAGE };
+  await voidComanda(comandaId, userId);
+  revalidatePath(COMANDAS_PATH, "layout");
+  return {};
+}
+
+export async function collectCredit(_previousState: ComandaState, formData: FormData): Promise<ComandaState> {
+  await requireStaff();
+  const comandaId = readComandaId(formData);
+  const method = collectedMethods.find(({ value }) => value === readField(formData, "method"));
+  const today = getToday();
+  if (!comandaId || !method) return { error: "Elige cómo pagó." };
+  if (await hasActiveSales(today)) {
+    return { error: "Hoy ya está cerrado. Registra el cobro mañana o anula las ventas de hoy en Contabilidad." };
+  }
+  await payCredit(comandaId, today, method.value);
+  revalidatePath(COMANDAS_PATH, "layout");
+  return {};
+}
+
+export async function closeDay(_previousState: ComandaState, formData: FormData): Promise<ComandaState> {
+  const { userId } = await requireAdmin();
+  const date = readField(formData, "date");
+  if (!isValidDate(date) || date > getToday()) return { error: "La fecha no es válida." };
+
+  try {
+    if (await hasActiveSales(date)) return { error: "Ese día ya tiene ventas registradas en Contabilidad." };
+    const { collected, collectedTotal } = summarizeDay(date, await listComandasByDate(date));
+    if (collectedTotal === 0) return { error: "No hay ventas cobradas ese día." };
+    await createEntries(
+      collected
+        .filter(({ amount }) => amount > 0)
+        .map(({ method, amount }) => ({
+          date,
+          type: "ingreso",
+          category: SALES_CATEGORY,
+          paymentMethod: method,
+          amount,
+          supplier: null,
+          receipt: null,
+          note: CLOSING_NOTE,
+        })),
+      userId,
+    );
+    revalidatePath(ACCOUNTING_PATH, "layout");
+    revalidatePath(COMANDAS_PATH, "layout");
+    return { success: `Ventas enviadas a Contabilidad: ${formatAmount(collectedTotal)}.` };
+  } catch (error) {
+    console.error("Error al cerrar el día:", error);
+    return { error: "No pudimos cerrar el día. Intenta de nuevo." };
+  }
+}

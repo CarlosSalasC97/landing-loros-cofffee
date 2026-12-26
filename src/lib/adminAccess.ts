@@ -15,3 +15,9 @@ export async function requireAdmin(): Promise<SessionPayload> {
   if (!isAdmin(session)) redirect(ADMIN_HOME);
   return session;
 }
+
+export async function requireStaff(): Promise<SessionPayload> {
+  const session = await getSession();
+  if (!session) redirect("/login");
+  return session;
+}
