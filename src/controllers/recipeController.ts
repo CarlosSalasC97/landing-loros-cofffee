@@ -2,49 +2,42 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { RECIPES_PATH, recipeQuantityLimits } from "@/data/recipes";
-import { readField } from "@/lib/formData";
+import { RECIPES_PATH, recipeLinesMax } from "@/data/recipes";
+import { readValues } from "@/lib/formData";
 import { getSession } from "@/lib/session";
-import { createRecipeItem, hasRecipeItem } from "@/models/recipeModel";
+import { parseSupplyLines, supplyLineFields } from "@/lib/supplyLines";
+import { createRecipeItems, listRecipeSupplyIds } from "@/models/recipeModel";
 
 export interface RegisterRecipeState {
   error?: string;
   success?: string;
-  values?: { productId?: string; supplyId?: string; quantity?: string };
+  values?: Record<string, string>;
+  savedAt?: number;
 }
 
-function isValidId(id: number): boolean {
-  return Number.isInteger(id) && id > 0;
-}
-
-function isValidQuantity(quantity: number): boolean {
-  return Number.isFinite(quantity) && quantity > 0 && quantity <= recipeQuantityLimits.max;
-}
-
-export async function registerRecipeItem(
+export async function registerRecipe(
   _previousState: RegisterRecipeState,
   formData: FormData,
 ): Promise<RegisterRecipeState> {
   if (!(await getSession())) redirect("/login");
 
-  const values = {
-    productId: readField(formData, "productId"),
-    supplyId: readField(formData, "supplyId"),
-    quantity: readField(formData, "quantity"),
-  };
+  const values = readValues(formData, ["productId", ...supplyLineFields(recipeLinesMax)]);
   const productId = Number(values.productId);
-  const supplyId = Number(values.supplyId);
-  const quantity = Number(values.quantity);
+  const items = parseSupplyLines(values, recipeLinesMax);
 
-  if (!isValidId(productId)) return { error: "Elige un producto.", values };
-  if (!isValidId(supplyId)) return { error: "Elige un insumo.", values };
-  if (!isValidQuantity(quantity)) return { error: "Escribe una cantidad mayor que 0.", values };
+  if (!Number.isInteger(productId) || productId <= 0) return { error: "Elige un producto.", values };
+  if (!items) return { error: "Cada insumo necesita su cantidad, mayor que cero y con máximo dos decimales.", values };
+  if (items.length === 0) return { error: "Agrega al menos un insumo.", values };
+  if (new Set(items.map(({ supplyId }) => supplyId)).size < items.length) {
+    return { error: "Hay un insumo repetido en la lista.", values };
+  }
 
   try {
-    if (await hasRecipeItem(productId, supplyId)) {
-      return { error: "Ese insumo ya está en la receta de este producto.", values };
+    const registered = new Set(await listRecipeSupplyIds(productId));
+    if (items.some(({ supplyId }) => registered.has(supplyId))) {
+      return { error: "Alguno de esos insumos ya está en la receta de este producto.", values };
     }
-    await createRecipeItem({ productId, supplyId, quantity });
+    await createRecipeItems(productId, items);
   } catch (error) {
     console.error("Error al registrar la receta:", error);
     return { error: "No pudimos guardar la receta. Intenta de nuevo.", values };
@@ -52,5 +45,5 @@ export async function registerRecipeItem(
 
   revalidatePath(RECIPES_PATH);
   // Se conserva el producto para seguir agregando sus demás insumos.
-  return { success: "Insumo agregado a la receta.", values: { productId: values.productId } };
+  return { success: "Insumos agregados a la receta.", values: { productId: values.productId }, savedAt: Date.now() };
 }

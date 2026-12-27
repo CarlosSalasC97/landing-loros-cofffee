@@ -1,12 +1,7 @@
 import "server-only";
 import type { RowDataPacket } from "mysql2/promise";
-import { query } from "@/lib/db";
-
-export interface NewRecipeItem {
-  productId: number;
-  supplyId: number;
-  quantity: number;
-}
+import { query, withTransaction } from "@/lib/db";
+import type { PurchasedSupply } from "@/types/accounting";
 
 export interface Recipe {
   productId: number;
@@ -40,18 +35,14 @@ export async function listRecipes(): Promise<Recipe[]> {
   return [...recipes.values()];
 }
 
-export async function hasRecipeItem(productId: number, supplyId: number): Promise<boolean> {
-  const rows = await query<RowDataPacket>(
-    "SELECT 1 FROM recetas WHERE producto_id = ? AND insumo_id = ? LIMIT 1",
-    [productId, supplyId],
-  );
-  return rows.length > 0;
+export async function listRecipeSupplyIds(productId: number): Promise<number[]> {
+  const rows = await query<RowDataPacket>("SELECT insumo_id FROM recetas WHERE producto_id = ?", [productId]);
+  return rows.map((row) => row.insumo_id);
 }
 
-export async function createRecipeItem({ productId, supplyId, quantity }: NewRecipeItem): Promise<void> {
-  await query("INSERT INTO recetas (producto_id, insumo_id, cantidad) VALUES (?, ?, ?)", [
-    productId,
-    supplyId,
-    quantity,
-  ]);
+export async function createRecipeItems(productId: number, items: PurchasedSupply[]): Promise<void> {
+  const rows = items.map(({ supplyId, quantity }) => [productId, supplyId, quantity]);
+  await withTransaction((connection) =>
+    connection.query("INSERT INTO recetas (producto_id, insumo_id, cantidad) VALUES ?", [rows]),
+  );
 }

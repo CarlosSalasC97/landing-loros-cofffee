@@ -5,19 +5,20 @@ import { FormError } from "@/components/ui/FormError";
 import { FormSuccess } from "@/components/ui/FormSuccess";
 import { SelectField, type SelectOption } from "@/components/ui/SelectField";
 import { SubmitButton } from "@/components/ui/SubmitButton";
-import { TextField } from "@/components/ui/TextField";
-import { registerRecipeItem, type RegisterRecipeState } from "@/controllers/recipeController";
-import { recipeQuantityLimits } from "@/data/recipes";
+import { registerRecipe, type RegisterRecipeState } from "@/controllers/recipeController";
+import { recipeLinesMax } from "@/data/recipes";
+import type { SupplySummary } from "@/models/supplyModel";
+import { SupplyLines } from "./SupplyLines";
 
 const initialState: RegisterRecipeState = {};
 
 interface RecipeFormProps {
   productOptions: SelectOption[];
-  supplyOptions: SelectOption[];
+  supplies: SupplySummary[];
 }
 
-export function RecipeForm({ productOptions, supplyOptions }: RecipeFormProps) {
-  const [state, formAction, isPending] = useActionState(registerRecipeItem, initialState);
+export function RecipeForm({ productOptions, supplies }: RecipeFormProps) {
+  const [state, formAction, isPending] = useActionState(registerRecipe, initialState);
   const hasError = Boolean(state.error);
 
   return (
@@ -33,29 +34,7 @@ export function RecipeForm({ productOptions, supplyOptions }: RecipeFormProps) {
         required
         hasError={hasError}
       />
-      <SelectField
-        key={`supply-${state.values?.supplyId}`}
-        label="Insumo"
-        name="supplyId"
-        options={supplyOptions}
-        placeholder="Elige un insumo"
-        defaultValue={state.values?.supplyId ?? ""}
-        required
-        hasError={hasError}
-      />
-      <TextField
-        label="Cantidad"
-        name="quantity"
-        type="number"
-        inputMode="decimal"
-        min={0}
-        max={recipeQuantityLimits.max}
-        step={recipeQuantityLimits.step}
-        placeholder="En la unidad del insumo"
-        defaultValue={state.values?.quantity}
-        required
-        hasError={hasError}
-      />
+      <SupplyLines key={state.savedAt} supplies={supplies} values={state.values} maxLines={recipeLinesMax} />
       <FormError message={state.error} />
       <FormSuccess message={state.success} />
       <SubmitButton isPending={isPending} pendingLabel="Guardando…" className="mt-1">

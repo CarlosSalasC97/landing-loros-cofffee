@@ -19,13 +19,12 @@ export default async function RecipesPage() {
 
   const [products, supplies, recipes] = await Promise.all([listProducts(), listSupplies(), listRecipes()]);
   const productOptions = products.map(({ id, name }) => ({ value: String(id), label: name }));
-  const supplyOptions = supplies.map(({ id, name, unit }) => ({ value: String(id), label: `${name} (${unit})` }));
-  const canRegister = productOptions.length > 0 && supplyOptions.length > 0;
+  const canRegister = productOptions.length > 0 && supplies.length > 0;
 
   return (
-    <AdminPageShell title="Recetas" description="Elige un producto y agrega, uno por uno, los insumos que lleva.">
+    <AdminPageShell title="Recetas" description="Elige un producto y agrega los insumos que lleva.">
       {canRegister ? (
-        <RecipeForm productOptions={productOptions} supplyOptions={supplyOptions} />
+        <RecipeForm productOptions={productOptions} supplies={supplies} />
       ) : (
         <p className="font-semibold text-red">Primero registra al menos un producto y un insumo.</p>
       )}

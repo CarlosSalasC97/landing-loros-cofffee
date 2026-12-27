@@ -13,8 +13,8 @@ import {
 import { requireAdmin } from "@/lib/adminAccess";
 import { getToday, isValidDate, isValidMonth } from "@/lib/dates";
 import { formatAmount } from "@/lib/format";
-import { readField } from "@/lib/formData";
-import { supplyLimits } from "@/data/supplies";
+import { AMOUNT_PATTERN, readField, readValues } from "@/lib/formData";
+import { parseSupplyLines, supplyLineFields } from "@/lib/supplyLines";
 import {
   DISPOSAL_OPERATION,
   findExpenseOperation,
@@ -26,7 +26,7 @@ import { getFixedAssetsValue } from "@/lib/ledger";
 import { createEntries, hasActiveSales, listEntriesUntilMonth, voidEntry } from "@/models/accountingModel";
 import { createOperation, listOperations, voidOperation } from "@/models/balanceModel";
 import { createSupplyCost, hasActiveSupplyCost, voidSupplyCost } from "@/models/inventoryModel";
-import type { NewAccountingEntry, PurchasedSupply } from "@/types/accounting";
+import type { NewAccountingEntry } from "@/types/accounting";
 
 export interface AccountingFormState {
   error?: string;
@@ -36,12 +36,6 @@ export interface AccountingFormState {
 
 const INVALID_DATE_MESSAGE = "Elige una fecha válida que no sea futura.";
 const INVALID_AMOUNT_MESSAGE = "Escribe montos válidos, sin negativos y con máximo dos decimales.";
-const AMOUNT_PATTERN = /^\d+(\.\d{1,2})?$/;
-
-function readValues(formData: FormData, fields: string[]): Record<string, string> {
-  return Object.fromEntries(fields.map((field) => [field, readField(formData, field)]));
-}
-
 function isAllowedDate(date: string): boolean {
   return isValidDate(date) && date <= getToday();
 }
@@ -50,22 +44,6 @@ function parseAmount(value: string): number | null {
   if (!AMOUNT_PATTERN.test(value)) return null;
   const amount = Number(value);
   return amount <= accountingLimits.amountMax ? amount : null;
-}
-
-function parsePurchasedSupplies(values: Record<string, string>): PurchasedSupply[] | null {
-  const supplies: PurchasedSupply[] = [];
-  for (let line = 0; line < accountingLimits.purchaseLinesMax; line++) {
-    const supply = values[`insumo-${line}`];
-    const quantity = values[`cantidad-${line}`];
-    if (!supply && !quantity) continue;
-    const supplyId = Number(supply);
-    const amount = Number(quantity);
-    const isValidLine =
-      Number.isSafeInteger(supplyId) && supplyId > 0 && AMOUNT_PATTERN.test(quantity) && amount > 0 && amount <= supplyLimits.stockMax;
-    if (!isValidLine) return null;
-    supplies.push({ supplyId, quantity: amount });
-  }
-  return supplies;
 }
 
 function revalidateAccounting(): void {
@@ -139,9 +117,8 @@ export async function registerExpense(
   formData: FormData,
 ): Promise<AccountingFormState> {
   const { userId } = await requireAdmin();
-  const lineFields = Array.from({ length: accountingLimits.purchaseLinesMax }, (_, line) => [`insumo-${line}`, `cantidad-${line}`]);
   const values = readValues(formData, [
-    "date", "category", "paymentMethod", "amount", "supplier", "receipt", "note", ...lineFields.flat(),
+    "date", "category", "paymentMethod", "amount", "supplier", "receipt", "note", ...supplyLineFields(accountingLimits.purchaseLinesMax),
   ]);
   const amount = parseAmount(values.amount);
   const category = expenseCategories.find(({ value }) => value === values.category);
@@ -159,7 +136,7 @@ export async function registerExpense(
     return { error: "Acorta el proveedor, el comprobante o la nota.", values };
   }
 
-  const supplies = category.value === SUPPLIES_CATEGORY ? parsePurchasedSupplies(values) : [];
+  const supplies = category.value === SUPPLIES_CATEGORY ? parseSupplyLines(values, accountingLimits.purchaseLinesMax) : [];
   if (!supplies) return { error: "Cada insumo necesita su cantidad, mayor que cero.", values };
 
   const entry: NewAccountingEntry = {
