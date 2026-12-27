@@ -79,8 +79,10 @@ export const orderProducts: OrderProduct[] = [
     basePrice: 2000,
     groups: [sweetBase, fruitGroup(1), toppings],
   },
+  bakeryItem("almond-crepa", "Crepa almendra", 2600),
   bakeryItem("pancakes", "Panqueques", 2000),
   bakeryItem("capresso", "Capresso", 2500),
+  { id: "pan-pizza", category: "bakery", label: "Pan pizza", basePrice: 2500, groups: [] },
   {
     id: "milkshake",
     category: "cold-drinks",
@@ -94,6 +96,7 @@ export const orderProducts: OrderProduct[] = [
         options: [
           "Capuchino",
           "Fresa",
+          "Melocotón",
           "Chocolate",
           "Mocca",
           "Irlandesa",
@@ -128,6 +131,7 @@ export const orderProducts: OrderProduct[] = [
     groups: [
       drinkGroup([
         { label: "Batido de fresas", price: 1700 },
+        { label: "Batido de melocotón", price: 1700 },
         { label: "Chocolate frío", price: 1500 },
       ]),
       drinkExtras,
@@ -142,7 +146,7 @@ export const orderProducts: OrderProduct[] = [
         { label: "Capuchino", price: 1500 },
         { label: "Latte", price: 1600 },
         { label: "Flat White", price: 1600 },
-        { label: "Mocca", price: 1700 },
+        { label: "Mocca", price: 1750 },
         { label: "Irlandés", price: 2000 },
         { label: "Americano", price: 1100 },
         { label: "Lungo", price: 1200 },
