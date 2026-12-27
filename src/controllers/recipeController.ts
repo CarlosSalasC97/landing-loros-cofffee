@@ -1,7 +1,8 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { recipeQuantityLimits } from "@/data/recipes";
+import { RECIPES_PATH, recipeQuantityLimits } from "@/data/recipes";
 import { readField } from "@/lib/formData";
 import { getSession } from "@/lib/session";
 import { createRecipeItem, hasRecipeItem } from "@/models/recipeModel";
@@ -49,6 +50,7 @@ export async function registerRecipeItem(
     return { error: "No pudimos guardar la receta. Intenta de nuevo.", values };
   }
 
+  revalidatePath(RECIPES_PATH);
   // Se conserva el producto para seguir agregando sus demás insumos.
   return { success: "Insumo agregado a la receta.", values: { productId: values.productId } };
 }
