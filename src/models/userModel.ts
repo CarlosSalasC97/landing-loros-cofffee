@@ -1,5 +1,5 @@
 import "server-only";
-import type { RowDataPacket } from "mysql2/promise";
+import type { QueryResultRow } from "pg";
 import { query } from "@/lib/db";
 
 export interface User {
@@ -10,7 +10,7 @@ export interface User {
   passwordHash: string;
 }
 
-interface UserRow extends RowDataPacket {
+interface UserRow extends QueryResultRow {
   id: number;
   nombre_usuario: string;
   nombre: string;
@@ -20,7 +20,7 @@ interface UserRow extends RowDataPacket {
 
 export async function findActiveUserByUsername(username: string): Promise<User | null> {
   const rows = await query<UserRow>(
-    "SELECT id, nombre_usuario, nombre, rol, password_hash FROM usuarios WHERE nombre_usuario = ? AND activo = 1 LIMIT 1",
+    "SELECT id, nombre_usuario, nombre, rol, password_hash FROM usuarios WHERE nombre_usuario = $1 AND activo = 1 LIMIT 1",
     [username],
   );
   const row = rows[0];
@@ -35,5 +35,5 @@ export async function findActiveUserByUsername(username: string): Promise<User |
 }
 
 export async function registerLogin(userId: number): Promise<void> {
-  await query("UPDATE usuarios SET ultimo_login = NOW() WHERE id = ?", [userId]);
+  await query("UPDATE usuarios SET ultimo_login = NOW() WHERE id = $1", [userId]);
 }

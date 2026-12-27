@@ -1,12 +1,11 @@
 import "server-only";
-import type { ResultSetHeader, RowDataPacket } from "mysql2/promise";
-import { query, withTransaction } from "@/lib/db";
+import type { QueryResultRow } from "pg";
+import { isDuplicateError, query, withTransaction } from "@/lib/db";
 import type { CollectedMethod, Comanda, ComandaPaymentMethod, NewComanda } from "@/types/comanda";
 
 const NUMBER_ATTEMPTS = 3;
-const DUPLICATE_ERROR = "ER_DUP_ENTRY";
 
-interface ComandaLineRow extends RowDataPacket {
+interface ComandaLineRow extends QueryResultRow {
   id: number;
   numero: number;
   fecha: string;
@@ -15,7 +14,7 @@ interface ComandaLineRow extends RowDataPacket {
   total: string;
   pagada_en: string | null;
   pagada_con: CollectedMethod | null;
-  anulado: number;
+  anulado: boolean;
   producto: string;
   detalle: string;
   cantidad: number;
@@ -24,8 +23,8 @@ interface ComandaLineRow extends RowDataPacket {
 
 async function listComandas(condition: string, params: string[]): Promise<Comanda[]> {
   const rows = await query<ComandaLineRow>(
-    `SELECT c.id, c.numero, DATE_FORMAT(c.fecha, '%Y-%m-%d') AS fecha, c.cliente, c.forma_pago, c.total,
-            DATE_FORMAT(c.pagada_en, '%Y-%m-%d') AS pagada_en, c.pagada_con, c.anulado_en IS NOT NULL AS anulado,
+    `SELECT c.id, c.numero, to_char(c.fecha, 'YYYY-MM-DD') AS fecha, c.cliente, c.forma_pago, c.total,
+            to_char(c.pagada_en, 'YYYY-MM-DD') AS pagada_en, c.pagada_con, c.anulado_en IS NOT NULL AS anulado,
             l.producto, l.detalle, l.cantidad, l.precio_unitario
      FROM comandas c
      JOIN comanda_lineas l ON l.comanda_id = c.id
@@ -60,7 +59,7 @@ async function listComandas(condition: string, params: string[]): Promise<Comand
 
 /** Las comandas de la fecha y los créditos de otros días que se cobraron en ella. */
 export function listComandasByDate(date: string): Promise<Comanda[]> {
-  return listComandas("c.fecha = ? OR c.pagada_en = ?", [date, date]);
+  return listComandas("c.fecha = $1 OR c.pagada_en = $2", [date, date]);
 }
 
 export function listPendingCredits(): Promise<Comanda[]> {
@@ -69,17 +68,17 @@ export function listPendingCredits(): Promise<Comanda[]> {
 
 async function insertComanda({ date, customer, paymentMethod, total, lines }: NewComanda, userId: number): Promise<number> {
   return withTransaction(async (connection) => {
-    const [[{ numero }]] = await connection.execute<RowDataPacket[]>(
+    const { rows: [{ numero }] } = await connection.query(
       "SELECT COALESCE(MAX(numero), 0) + 1 AS numero FROM comandas",
     );
-    const [result] = await connection.execute<ResultSetHeader>(
-      "INSERT INTO comandas (numero, fecha, cliente, forma_pago, total, usuario_id) VALUES (?, ?, ?, ?, ?, ?)",
+    const { rows: [{ id }] } = await connection.query(
+      "INSERT INTO comandas (numero, fecha, cliente, forma_pago, total, usuario_id) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",
       [numero, date, customer, paymentMethod, total, userId],
     );
     for (const line of lines) {
-      await connection.execute(
-        "INSERT INTO comanda_lineas (comanda_id, producto, detalle, cantidad, precio_unitario) VALUES (?, ?, ?, ?, ?)",
-        [result.insertId, line.product, line.detail, line.quantity, line.unitPrice],
+      await connection.query(
+        "INSERT INTO comanda_lineas (comanda_id, producto, detalle, cantidad, precio_unitario) VALUES ($1, $2, $3, $4, $5)",
+        [id, line.product, line.detail, line.quantity, line.unitPrice],
       );
     }
     return Number(numero);
@@ -92,23 +91,22 @@ export async function createComanda(comanda: NewComanda, userId: number): Promis
     try {
       return await insertComanda(comanda, userId);
     } catch (error) {
-      const isDuplicate = (error as { code?: string }).code === DUPLICATE_ERROR;
-      if (!isDuplicate || attempt === NUMBER_ATTEMPTS) throw error;
+      if (!isDuplicateError(error) || attempt === NUMBER_ATTEMPTS) throw error;
     }
   }
 }
 
 export async function findComandaDates(comandaId: number): Promise<{ date: string; paidOn: string | null } | null> {
-  const rows = await query<RowDataPacket>(
-    `SELECT DATE_FORMAT(fecha, '%Y-%m-%d') AS date, DATE_FORMAT(pagada_en, '%Y-%m-%d') AS paidOn
-     FROM comandas WHERE id = ?`,
+  const rows = await query(
+    `SELECT to_char(fecha, 'YYYY-MM-DD') AS date, to_char(pagada_en, 'YYYY-MM-DD') AS paid_on
+     FROM comandas WHERE id = $1`,
     [comandaId],
   );
-  return rows.length ? { date: rows[0].date, paidOn: rows[0].paidOn } : null;
+  return rows.length ? { date: rows[0].date, paidOn: rows[0].paid_on } : null;
 }
 
 export async function voidComanda(comandaId: number, userId: number): Promise<void> {
-  await query("UPDATE comandas SET anulado_en = NOW(), anulado_por = ? WHERE id = ? AND anulado_en IS NULL", [
+  await query("UPDATE comandas SET anulado_en = NOW(), anulado_por = $1 WHERE id = $2 AND anulado_en IS NULL", [
     userId,
     comandaId,
   ]);
@@ -116,8 +114,8 @@ export async function voidComanda(comandaId: number, userId: number): Promise<vo
 
 export async function payCredit(comandaId: number, date: string, method: CollectedMethod): Promise<void> {
   await query(
-    `UPDATE comandas SET pagada_en = ?, pagada_con = ?
-     WHERE id = ? AND forma_pago = 'credito' AND pagada_en IS NULL AND anulado_en IS NULL`,
+    `UPDATE comandas SET pagada_en = $1, pagada_con = $2
+     WHERE id = $3 AND forma_pago = 'credito' AND pagada_en IS NULL AND anulado_en IS NULL`,
     [date, method, comandaId],
   );
 }

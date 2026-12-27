@@ -1,5 +1,5 @@
 import "server-only";
-import type { RowDataPacket } from "mysql2/promise";
+import type { QueryResultRow } from "pg";
 import { query } from "@/lib/db";
 
 export interface ProductSummary {
@@ -7,7 +7,7 @@ export interface ProductSummary {
   name: string;
 }
 
-interface ProductRow extends RowDataPacket {
+interface ProductRow extends QueryResultRow {
   id: number;
   nombre: string;
 }
@@ -18,5 +18,5 @@ export async function listProducts(): Promise<ProductSummary[]> {
 }
 
 export async function createProduct(name: string): Promise<void> {
-  await query("INSERT INTO productos (nombre) VALUES (?)", [name]);
+  await query("INSERT INTO productos (nombre) VALUES ($1)", [name]);
 }

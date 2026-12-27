@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Qué es
 
-Sitio de Loro's Coffee (Costa Rica): landing pública, "Arma tu pedido", tarjeta de lealtad digital y panel administrativo (sellos, comandas, insumos, productos, recetas y contabilidad). Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 y TiDB Cloud (MySQL).
+Sitio de Loro's Coffee (Costa Rica): landing pública, "Arma tu pedido", tarjeta de lealtad digital y panel administrativo (sellos, comandas, insumos, productos, recetas y contabilidad). Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 y Supabase (PostgreSQL, con `pg` y SQL escrito a mano).
 
 ## Comandos
 
@@ -21,9 +21,9 @@ No hay framework de pruebas configurado. Ten presente que `npm run dev` usa la b
 
 ## Entorno y base de datos
 
-- `.env.local` necesita `DB_HOST`, `DB_USERNAME`, `DB_PASSWORD`, `DB_DATABASE` y `SESSION_SECRET`. Son opcionales `DB_PORT` (4000 por defecto) y `NEXT_PUBLIC_SITE_URL` (dominio real, para Open Graph).
+- `.env.local` necesita `DATABASE_URL` (Transaction pooler de Supabase) y `SESSION_SECRET`. `NEXT_PUBLIC_SITE_URL` es opcional (dominio real, para Open Graph). La conexión usa el certificado `certs/supabase-ca.crt`.
 - Sin base de datos funcionan la landing y `/arma-tu-pedido`; el login, el panel y las tarjetas sí la necesitan.
-- No hay ORM ni migraciones automáticas: los `.sql` de `db/` se ejecutan a mano. `usuarios` debe existir antes; luego `contabilidad.sql`, `inventario.sql` y `operaciones-balance.sql`, en ese orden. `tarjetas-lealtad.sql` y `comandas.sql` son independientes e `insumos-iniciales.sql` solo carga datos. El esquema de `usuarios`, `productos`, `insumos` y `recetas` no está en el repo.
+- No hay ORM ni migraciones automáticas: `db/supabase/esquema.sql` es el esquema completo y los cambios se ejecutan a mano. Las tablas tienen RLS sin políticas para cerrar la API pública de Supabase; una tabla nueva también debe activarlo. Los otros `.sql` de `db/` son del esquema anterior en TiDB.
 
 ## Arquitectura
 
@@ -64,7 +64,7 @@ Las comandas del panel reutilizan `MenuPicker` y `OrderItemList`, pero guardan e
 
 ### Reglas de negocio
 
-- **Comandas**: se guardan con los precios de `orderMenu.ts`, recalculados en el servidor; se anulan, no se borran. El cierre del día crea en Contabilidad las ventas cobradas (un crédito cuenta el día en que se paga), y un día cerrado ya no admite cambios. El consecutivo es `MAX(numero) + 1` con llave única, porque el `AUTO_INCREMENT` de TiDB deja saltos.
+- **Comandas**: se guardan con los precios de `orderMenu.ts`, recalculados en el servidor; se anulan, no se borran. El cierre del día crea en Contabilidad las ventas cobradas (un crédito cuenta el día en que se paga), y un día cerrado ya no admite cambios. El consecutivo es `MAX(numero) + 1` con llave única, porque las secuencias dejan saltos.
 - **Lealtad**: `clientes.sellos` guarda el saldo y `movimientos_sellos` el historial; todo cambio actualiza ambos en la misma transacción. El límite de sellos se comprueba en el `WHERE` del `UPDATE`, para que dos clics simultáneos no lo superen.
 - **Contabilidad**: los movimientos nunca se editan ni se borran, se anulan (`anulado_en`, `anulado_por`), y los totales excluyen los anulados. Solo puede haber un registro vigente de ventas por día.
 - **Inventario**: comprar insumos (gasto de categoría `insumos`) no resta ganancia; suma al inventario en colones y, si se detallan, a `insumos.existencia`. La ganancia del mes es ventas − gastos operativos − costo de insumos, que se registra una vez por mes en `costos_insumos`.

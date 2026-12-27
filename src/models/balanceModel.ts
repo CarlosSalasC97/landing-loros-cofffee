@@ -1,19 +1,19 @@
 import "server-only";
-import type { PoolConnection, RowDataPacket } from "mysql2/promise";
+import type { PoolClient, QueryResultRow } from "pg";
 import { query, withTransaction } from "@/lib/db";
 import type { BalanceOperation, Debt, NewBalanceOperation } from "@/types/ledger";
 
-interface OperationRow extends RowDataPacket {
+interface OperationRow extends QueryResultRow {
   id: number;
   fecha: string;
   operacion: string;
   monto: string;
   deuda_id: number | null;
   nota: string | null;
-  anulado: number;
+  anulado: boolean;
 }
 
-interface DebtRow extends RowDataPacket {
+interface DebtRow extends QueryResultRow {
   id: number;
   fecha: string;
   categoria: string;
@@ -24,7 +24,7 @@ interface DebtRow extends RowDataPacket {
 
 export async function listOperations(): Promise<BalanceOperation[]> {
   const rows = await query<OperationRow>(
-    `SELECT id, DATE_FORMAT(fecha, '%Y-%m-%d') AS fecha, operacion, monto, deuda_id, nota,
+    `SELECT id, to_char(fecha, 'YYYY-MM-DD') AS fecha, operacion, monto, deuda_id, nota,
             anulado_en IS NOT NULL AS anulado
      FROM operaciones_balance
      ORDER BY fecha DESC, id DESC`,
@@ -42,13 +42,13 @@ export async function listOperations(): Promise<BalanceOperation[]> {
 
 export async function listOpenDebts(): Promise<Debt[]> {
   const rows = await query<DebtRow>(
-    `SELECT d.id, DATE_FORMAT(d.fecha, '%Y-%m-%d') AS fecha, d.categoria, d.proveedor, d.monto,
+    `SELECT d.id, to_char(d.fecha, 'YYYY-MM-DD') AS fecha, d.categoria, d.proveedor, d.monto,
             d.monto - COALESCE(SUM(o.monto), 0) AS pendiente
      FROM movimientos_contables d
      LEFT JOIN operaciones_balance o ON o.deuda_id = d.id AND o.anulado_en IS NULL
      WHERE d.metodo_pago = 'credito' AND d.anulado_en IS NULL
      GROUP BY d.id, d.fecha, d.categoria, d.proveedor, d.monto
-     HAVING pendiente > 0
+     HAVING d.monto - COALESCE(SUM(o.monto), 0) > 0
      ORDER BY d.fecha, d.id`,
   );
   return rows.map((row) => ({
@@ -62,23 +62,23 @@ export async function listOpenDebts(): Promise<Debt[]> {
 }
 
 /** Bloquea la deuda y devuelve lo pagado, para que dos abonos simultáneos no superen el saldo. */
-async function lockDebtPayments(connection: PoolConnection, debtId: number): Promise<number> {
-  const [payments] = await connection.execute<RowDataPacket[]>(
-    "SELECT monto FROM operaciones_balance WHERE deuda_id = ? AND anulado_en IS NULL FOR UPDATE",
+async function lockDebtPayments(connection: PoolClient, debtId: number): Promise<number> {
+  const { rows: payments } = await connection.query(
+    "SELECT monto FROM operaciones_balance WHERE deuda_id = $1 AND anulado_en IS NULL FOR UPDATE",
     [debtId],
   );
   return payments.reduce((total, { monto }) => total + Math.round(Number(monto) * 100), 0) / 100;
 }
 
-export async function lockEntryWithoutPayments(connection: PoolConnection, entryId: number): Promise<boolean> {
-  await connection.execute("SELECT id FROM movimientos_contables WHERE id = ? FOR UPDATE", [entryId]);
+export async function lockEntryWithoutPayments(connection: PoolClient, entryId: number): Promise<boolean> {
+  await connection.query("SELECT id FROM movimientos_contables WHERE id = $1 FOR UPDATE", [entryId]);
   return (await lockDebtPayments(connection, entryId)) === 0;
 }
 
-async function canPayDebt(connection: PoolConnection, debtId: number, date: string, amount: number): Promise<boolean> {
-  const [debts] = await connection.execute<RowDataPacket[]>(
+async function canPayDebt(connection: PoolClient, debtId: number, date: string, amount: number): Promise<boolean> {
+  const { rows: debts } = await connection.query(
     `SELECT monto FROM movimientos_contables
-     WHERE id = ? AND metodo_pago = 'credito' AND anulado_en IS NULL AND fecha <= ? FOR UPDATE`,
+     WHERE id = $1 AND metodo_pago = 'credito' AND anulado_en IS NULL AND fecha <= $2 FOR UPDATE`,
     [debtId, date],
   );
   if (debts.length === 0) return false;
@@ -91,8 +91,8 @@ export async function createOperation(operation: NewBalanceOperation, userId: nu
   const { date, operation: type, amount, debtId, note } = operation;
   return withTransaction(async (connection) => {
     if (debtId !== null && !(await canPayDebt(connection, debtId, date, amount))) return false;
-    await connection.execute(
-      "INSERT INTO operaciones_balance (fecha, operacion, monto, deuda_id, nota, usuario_id) VALUES (?, ?, ?, ?, ?, ?)",
+    await connection.query(
+      "INSERT INTO operaciones_balance (fecha, operacion, monto, deuda_id, nota, usuario_id) VALUES ($1, $2, $3, $4, $5, $6)",
       [date, type, amount, debtId, note, userId],
     );
     return true;
@@ -100,7 +100,7 @@ export async function createOperation(operation: NewBalanceOperation, userId: nu
 }
 
 export async function voidOperation(operationId: number, userId: number): Promise<void> {
-  await query("UPDATE operaciones_balance SET anulado_en = NOW(), anulado_por = ? WHERE id = ? AND anulado_en IS NULL", [
+  await query("UPDATE operaciones_balance SET anulado_en = NOW(), anulado_por = $1 WHERE id = $2 AND anulado_en IS NULL", [
     userId,
     operationId,
   ]);

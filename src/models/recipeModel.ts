@@ -1,6 +1,6 @@
 import "server-only";
-import type { RowDataPacket } from "mysql2/promise";
-import { query, withTransaction } from "@/lib/db";
+import type { QueryResultRow } from "pg";
+import { query } from "@/lib/db";
 import type { PurchasedSupply } from "@/types/accounting";
 
 export interface Recipe {
@@ -9,7 +9,7 @@ export interface Recipe {
   items: { supplyId: number; supplyName: string; unit: string; quantity: number }[];
 }
 
-interface RecipeRow extends RowDataPacket {
+interface RecipeRow extends QueryResultRow {
   producto_id: number;
   producto: string;
   insumo_id: number;
@@ -36,13 +36,13 @@ export async function listRecipes(): Promise<Recipe[]> {
 }
 
 export async function listRecipeSupplyIds(productId: number): Promise<number[]> {
-  const rows = await query<RowDataPacket>("SELECT insumo_id FROM recetas WHERE producto_id = ?", [productId]);
+  const rows = await query("SELECT insumo_id FROM recetas WHERE producto_id = $1", [productId]);
   return rows.map((row) => row.insumo_id);
 }
 
 export async function createRecipeItems(productId: number, items: PurchasedSupply[]): Promise<void> {
-  const rows = items.map(({ supplyId, quantity }) => [productId, supplyId, quantity]);
-  await withTransaction((connection) =>
-    connection.query("INSERT INTO recetas (producto_id, insumo_id, cantidad) VALUES ?", [rows]),
+  await query(
+    "INSERT INTO recetas (producto_id, insumo_id, cantidad) SELECT $1::int, * FROM unnest($2::int[], $3::numeric[])",
+    [productId, items.map(({ supplyId }) => supplyId), items.map(({ quantity }) => quantity)],
   );
 }

@@ -1,5 +1,5 @@
 import "server-only";
-import type { ResultSetHeader, RowDataPacket } from "mysql2/promise";
+import type { QueryResultRow } from "pg";
 import { query, withTransaction } from "@/lib/db";
 import { lockEntryWithoutPayments } from "@/models/balanceModel";
 import { addPurchasedSupplies, removePurchasedSupplies } from "@/models/inventoryModel";
@@ -8,7 +8,7 @@ import type { AccountingEntry, EntryType, NewAccountingEntry, PaymentMethod } fr
 
 const FIRST_DATE = "2000-01-01";
 
-interface EntryRow extends RowDataPacket {
+interface EntryRow extends QueryResultRow {
   id: number;
   fecha: string;
   tipo: EntryType;
@@ -19,9 +19,9 @@ interface EntryRow extends RowDataPacket {
   comprobante: string | null;
   nota: string | null;
   registrado_por: string | null;
-  anulado: number;
+  anulado: boolean;
   insumos: string | null;
-  con_abonos: number;
+  con_abonos: boolean;
 }
 
 function toEntry(row: EntryRow): AccountingEntry {
@@ -44,16 +44,16 @@ function toEntry(row: EntryRow): AccountingEntry {
 
 async function listEntriesBetween(start: string, end: string): Promise<AccountingEntry[]> {
   const rows = await query<EntryRow>(
-    `SELECT m.id, DATE_FORMAT(m.fecha, '%Y-%m-%d') AS fecha, m.tipo, m.categoria, m.metodo_pago, m.monto,
+    `SELECT m.id, to_char(m.fecha, 'YYYY-MM-DD') AS fecha, m.tipo, m.categoria, m.metodo_pago, m.monto,
             m.proveedor, m.comprobante, m.nota, COALESCE(u.nombre, u.nombre_usuario) AS registrado_por,
             m.anulado_en IS NOT NULL AS anulado,
-            (SELECT GROUP_CONCAT(CONCAT(i.nombre, ' ', TRIM(TRAILING '.00' FROM c.cantidad), ' ', i.unidad) SEPARATOR ', ')
+            (SELECT string_agg(concat(i.nombre, ' ', regexp_replace(c.cantidad::text, '\\.00$', ''), ' ', i.unidad), ', ' ORDER BY c.id)
              FROM compras_insumos c JOIN insumos i ON i.id = c.insumo_id
              WHERE c.movimiento_id = m.id) AS insumos,
             EXISTS (SELECT 1 FROM operaciones_balance o WHERE o.deuda_id = m.id AND o.anulado_en IS NULL) AS con_abonos
      FROM movimientos_contables m
      JOIN usuarios u ON u.id = m.usuario_id
-     WHERE m.fecha >= ? AND m.fecha < ?
+     WHERE m.fecha >= $1 AND m.fecha < $2
      ORDER BY m.fecha DESC, m.id DESC`,
     [start, end],
   );
@@ -71,10 +71,11 @@ export async function listEntriesUntilMonth(month: string): Promise<AccountingEn
 export async function createEntries(entries: NewAccountingEntry[], userId: number): Promise<void> {
   await withTransaction(async (connection) => {
     for (const entry of entries) {
-      const [result] = await connection.execute<ResultSetHeader>(
+      const { rows } = await connection.query<{ id: number }>(
         `INSERT INTO movimientos_contables
            (fecha, tipo, categoria, metodo_pago, monto, proveedor, comprobante, nota, usuario_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+         RETURNING id`,
         [
           entry.date,
           entry.type,
@@ -87,7 +88,7 @@ export async function createEntries(entries: NewAccountingEntry[], userId: numbe
           userId,
         ],
       );
-      await addPurchasedSupplies(connection, result.insertId, entry.supplies ?? []);
+      await addPurchasedSupplies(connection, rows[0].id, entry.supplies ?? []);
     }
   });
 }
@@ -95,19 +96,19 @@ export async function createEntries(entries: NewAccountingEntry[], userId: numbe
 export async function voidEntry(entryId: number, userId: number): Promise<boolean> {
   return withTransaction(async (connection) => {
     if (!(await lockEntryWithoutPayments(connection, entryId))) return false;
-    const [result] = await connection.execute<ResultSetHeader>(
-      "UPDATE movimientos_contables SET anulado_en = NOW(), anulado_por = ? WHERE id = ? AND anulado_en IS NULL",
+    const { rowCount } = await connection.query(
+      "UPDATE movimientos_contables SET anulado_en = NOW(), anulado_por = $1 WHERE id = $2 AND anulado_en IS NULL",
       [userId, entryId],
     );
-    const isVoided = result.affectedRows > 0;
+    const isVoided = rowCount === 1;
     if (isVoided) await removePurchasedSupplies(connection, entryId);
     return isVoided;
   });
 }
 
 export async function hasActiveSales(date: string): Promise<boolean> {
-  const rows = await query<RowDataPacket>(
-    "SELECT 1 FROM movimientos_contables WHERE fecha = ? AND tipo = 'ingreso' AND anulado_en IS NULL LIMIT 1",
+  const rows = await query(
+    "SELECT 1 FROM movimientos_contables WHERE fecha = $1 AND tipo = 'ingreso' AND anulado_en IS NULL LIMIT 1",
     [date],
   );
   return rows.length > 0;

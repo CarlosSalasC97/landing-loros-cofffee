@@ -1,5 +1,5 @@
 import "server-only";
-import type { RowDataPacket } from "mysql2/promise";
+import type { QueryResultRow } from "pg";
 import { query } from "@/lib/db";
 
 export interface NewSupply {
@@ -19,7 +19,7 @@ export interface SupplySummary {
 
 export type SupplyChanges = Omit<SupplySummary, "name">;
 
-interface SupplyRow extends RowDataPacket {
+interface SupplyRow extends QueryResultRow {
   id: number;
   nombre: string;
   unidad: string;
@@ -45,11 +45,11 @@ export async function listSupplies(): Promise<SupplySummary[]> {
 }
 
 export async function createSupply({ name, unit, stock }: NewSupply): Promise<void> {
-  await query("INSERT INTO insumos (nombre, unidad, existencia) VALUES (?, ?, ?)", [name, unit, stock]);
+  await query("INSERT INTO insumos (nombre, unidad, existencia) VALUES ($1, $2, $3)", [name, unit, stock]);
 }
 
 export async function updateSupply({ id, unit, stock, price, priceQuantity }: SupplyChanges): Promise<void> {
-  await query("UPDATE insumos SET unidad = ?, existencia = ?, precio = ?, cantidad_precio = ? WHERE id = ?", [
+  await query("UPDATE insumos SET unidad = $1, existencia = $2, precio = $3, cantidad_precio = $4 WHERE id = $5", [
     unit,
     stock,
     price,

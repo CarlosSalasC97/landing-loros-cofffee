@@ -1,6 +1,6 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import type { PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
+import type { PoolClient, QueryResultRow } from "pg";
 import { loyaltyProgram } from "@/data/loyalty";
 import { query, withTransaction } from "@/lib/db";
 
@@ -17,7 +17,7 @@ export interface LoyaltyCard {
   rewardsRedeemed: number;
 }
 
-interface CardRow extends RowDataPacket {
+interface CardRow extends QueryResultRow {
   id: number;
   codigo: string;
   nombre: string;
@@ -40,7 +40,7 @@ function toCard(row: CardRow): LoyaltyCard {
 }
 
 async function findOneCard(condition: string, value: string): Promise<LoyaltyCard | null> {
-  const rows = await query<CardRow>(`SELECT ${CARD_COLUMNS} FROM clientes WHERE ${condition} = ? LIMIT 1`, [value]);
+  const rows = await query<CardRow>(`SELECT ${CARD_COLUMNS} FROM clientes WHERE ${condition} = $1 LIMIT 1`, [value]);
   return rows[0] ? toCard(rows[0]) : null;
 }
 
@@ -53,14 +53,14 @@ export function findCardByPhone(phone: string): Promise<LoyaltyCard | null> {
 }
 
 async function recordMovement(
-  connection: PoolConnection,
+  connection: PoolClient,
   cardId: number,
   type: StampMovement,
   amount: number,
   staffUserId: number | null,
 ): Promise<void> {
-  await connection.execute(
-    "INSERT INTO movimientos_sellos (cliente_id, tipo, cantidad, usuario_id) VALUES (?, ?, ?, ?)",
+  await connection.query(
+    "INSERT INTO movimientos_sellos (cliente_id, tipo, cantidad, usuario_id) VALUES ($1, $2, $3, $4)",
     [cardId, type, amount, staffUserId],
   );
 }
@@ -70,11 +70,11 @@ export async function createCard(name: string, phone: string): Promise<string> {
   const { welcomeStamps } = loyaltyProgram;
 
   await withTransaction(async (connection) => {
-    const [result] = await connection.execute<ResultSetHeader>(
-      "INSERT INTO clientes (codigo, nombre, telefono, sellos) VALUES (?, ?, ?, ?)",
+    const { rows } = await connection.query<{ id: number }>(
+      "INSERT INTO clientes (codigo, nombre, telefono, sellos) VALUES ($1, $2, $3, $4) RETURNING id",
       [code, name, phone, welcomeStamps],
     );
-    await recordMovement(connection, result.insertId, "bienvenida", welcomeStamps, null);
+    await recordMovement(connection, rows[0].id, "bienvenida", welcomeStamps, null);
   });
 
   return code;
@@ -82,11 +82,11 @@ export async function createCard(name: string, phone: string): Promise<string> {
 
 export async function addPurchaseStamp(cardId: number, staffUserId: number): Promise<boolean> {
   return withTransaction(async (connection) => {
-    const [result] = await connection.execute<ResultSetHeader>(
-      "UPDATE clientes SET sellos = sellos + 1 WHERE id = ? AND sellos < ?",
+    const { rowCount } = await connection.query(
+      "UPDATE clientes SET sellos = sellos + 1 WHERE id = $1 AND sellos < $2",
       [cardId, loyaltyProgram.stampsForReward],
     );
-    if (result.affectedRows === 0) return false;
+    if (rowCount === 0) return false;
     await recordMovement(connection, cardId, "compra", 1, staffUserId);
     return true;
   });
@@ -96,11 +96,11 @@ export async function redeemReward(cardId: number, staffUserId: number): Promise
   const { stampsForReward } = loyaltyProgram;
 
   return withTransaction(async (connection) => {
-    const [result] = await connection.execute<ResultSetHeader>(
-      "UPDATE clientes SET sellos = sellos - ?, premios_canjeados = premios_canjeados + 1 WHERE id = ? AND sellos >= ?",
+    const { rowCount } = await connection.query(
+      "UPDATE clientes SET sellos = sellos - $1, premios_canjeados = premios_canjeados + 1 WHERE id = $2 AND sellos >= $3",
       [stampsForReward, cardId, stampsForReward],
     );
-    if (result.affectedRows === 0) return false;
+    if (rowCount === 0) return false;
     await recordMovement(connection, cardId, "canje", -stampsForReward, staffUserId);
     return true;
   });

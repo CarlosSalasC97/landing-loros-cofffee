@@ -1,6 +1,6 @@
 # Loro's Coffee
 
-Sitio web de Loro's Coffee, cafetería de Río Claro, Puntarenas (Costa Rica). Hecho con Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 y TiDB Cloud (compatible con MySQL).
+Sitio web de Loro's Coffee, cafetería de Río Claro, Puntarenas (Costa Rica). Hecho con Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 y Supabase (PostgreSQL).
 
 ## Qué incluye
 
@@ -51,11 +51,7 @@ Otros comandos:
 
 | Variable | Obligatoria | Descripción |
 | --- | --- | --- |
-| `DB_HOST` | Sí | Servidor de TiDB Cloud (Connect → General) |
-| `DB_PORT` | No | Puerto; por defecto `4000` |
-| `DB_USERNAME` | Sí | Usuario, con el prefijo que asigna TiDB (`PREFIJO.root`) |
-| `DB_PASSWORD` | Sí | Contraseña |
-| `DB_DATABASE` | Sí | Nombre de la base de datos |
+| `DATABASE_URL` | Sí | Cadena de conexión del *Transaction pooler* de Supabase (Connect), con la contraseña |
 | `SESSION_SECRET` | Sí | Texto aleatorio largo para firmar las sesiones |
 | `NEXT_PUBLIC_SITE_URL` | En producción | Dominio real; lo usan las vistas previas al compartir enlaces |
 
@@ -67,18 +63,11 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 
 ## Base de datos
 
-Los scripts de `db/` se ejecutan a mano en TiDB:
+`db/supabase/esquema.sql` crea todas las tablas y se ejecuta una vez en el SQL Editor de Supabase.
 
-| Script | Contenido | Requiere antes |
-| --- | --- | --- |
-| `tarjetas-lealtad.sql` | Clientes e historial de sellos | `usuarios` |
-| `comandas.sql` | Comandas y sus productos | `usuarios` |
-| `contabilidad.sql` | Ingresos y gastos | `usuarios` |
-| `inventario.sql` | Compras de insumos y costo mensual | `contabilidad.sql`, `insumos` |
-| `operaciones-balance.sql` | Capital, equipo, traslados, abonos y ventas a crédito | `contabilidad.sql` |
-| `insumos-iniciales.sql` | Lista inicial de insumos (solo datos; una vez) | `insumos` |
+La conexión exige el certificado de Supabase en `certs/supabase-ca.crt`: se descarga en Database → Settings → SSL Configuration.
 
-El repositorio no incluye el esquema de `usuarios`, `productos`, `insumos` ni `recetas`.
+Para pasar los datos desde un export de TiDB, `node db/supabase/convertir-datos.mjs <carpeta-del-export>` genera `supabase-datos.sql` en esa carpeta. Los demás scripts de `db/` son del esquema anterior en TiDB.
 
 El servidor de desarrollo usa la misma base que indique `.env.local`: lo que se registre al probar queda guardado.
 
