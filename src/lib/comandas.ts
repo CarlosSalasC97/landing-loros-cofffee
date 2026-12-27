@@ -1,6 +1,7 @@
 import { collectedMethods, comandaLimits } from "@/data/comandas";
+import { findRecipeProduct } from "@/data/menuRecipes";
 import { calculateTotal, describeSelection, findMissingGroup, findProduct } from "@/lib/order";
-import type { CollectedMethod, Comanda, ComandaLine } from "@/types/comanda";
+import type { CollectedMethod, Comanda, ComandaLine, NewComandaLine } from "@/types/comanda";
 import type { OrderItem } from "@/types/order";
 
 function isValidItem({ productId, selection, quantity }: OrderItem): boolean {
@@ -15,7 +16,7 @@ function isValidItem({ productId, selection, quantity }: OrderItem): boolean {
 }
 
 /** Los precios salen del menú, nunca de lo que envía el navegador. Devuelve null si algo no existe en el menú. */
-export function buildComandaLines(items: OrderItem[]): ComandaLine[] | null {
+export function buildComandaLines(items: OrderItem[]): NewComandaLine[] | null {
   if (items.length === 0 || items.length > comandaLimits.linesMax || !items.every(isValidItem)) return null;
   return items.map((item) => {
     const product = findProduct(item.productId)!;
@@ -24,6 +25,7 @@ export function buildComandaLines(items: OrderItem[]): ComandaLine[] | null {
       detail: describeSelection(item).join(" · "),
       quantity: item.quantity,
       unitPrice: calculateTotal(product, item.selection),
+      recipeProduct: findRecipeProduct(item),
     };
   });
 }

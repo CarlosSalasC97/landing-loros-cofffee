@@ -5,6 +5,7 @@ import { Pool, type PoolClient, type QueryResultRow } from "pg";
 
 const CONNECTION_LIMIT = 5;
 const UNIQUE_VIOLATION_CODE = "23505";
+const FOREIGN_KEY_VIOLATION_CODE = "23503";
 
 type QueryParam = string | number | boolean | Date | number[] | null;
 
@@ -55,6 +56,14 @@ export async function withTransaction<Result>(work: (connection: PoolClient) => 
   }
 }
 
+function hasErrorCode(error: unknown, code: string): boolean {
+  return typeof error === "object" && error !== null && "code" in error && error.code === code;
+}
+
 export function isDuplicateError(error: unknown): boolean {
-  return typeof error === "object" && error !== null && "code" in error && error.code === UNIQUE_VIOLATION_CODE;
+  return hasErrorCode(error, UNIQUE_VIOLATION_CODE);
+}
+
+export function isInUseError(error: unknown): boolean {
+  return hasErrorCode(error, FOREIGN_KEY_VIOLATION_CODE);
 }

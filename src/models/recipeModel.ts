@@ -40,6 +40,14 @@ export async function listRecipeSupplyIds(productId: number): Promise<number[]> 
   return rows.map((row) => row.insumo_id);
 }
 
+export async function listProductNamesUsingSupply(supplyId: number): Promise<string[]> {
+  const rows = await query(
+    "SELECT p.nombre FROM recetas r JOIN productos p ON p.id = r.producto_id WHERE r.insumo_id = $1 ORDER BY p.nombre",
+    [supplyId],
+  );
+  return rows.map((row) => row.nombre);
+}
+
 export async function createRecipeItems(productId: number, items: PurchasedSupply[]): Promise<void> {
   await query(
     "INSERT INTO recetas (producto_id, insumo_id, cantidad) SELECT $1::int, * FROM unnest($2::int[], $3::numeric[])",

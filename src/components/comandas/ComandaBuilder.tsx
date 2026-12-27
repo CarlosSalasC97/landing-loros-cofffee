@@ -76,6 +76,11 @@ export function ComandaBuilder() {
       </div>
       <FormError message={state.error} />
       <FormSuccess message={state.success} />
+      {state.warnings?.map((warning) => (
+        <p key={warning} role="status" className="rounded-photo bg-cream-dark px-4 py-3 text-sm font-semibold text-brown">
+          {warning}
+        </p>
+      ))}
       <button
         type="button"
         onClick={save}

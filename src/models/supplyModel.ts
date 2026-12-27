@@ -17,7 +17,9 @@ export interface SupplySummary {
   priceQuantity: number | null;
 }
 
-export type SupplyChanges = Omit<SupplySummary, "name">;
+export interface SupplyChanges extends Omit<SupplySummary, "name" | "stock"> {
+  stockChange: number;
+}
 
 interface SupplyRow extends QueryResultRow {
   id: number;
@@ -48,10 +50,14 @@ export async function createSupply({ name, unit, stock }: NewSupply): Promise<vo
   await query("INSERT INTO insumos (nombre, unidad, existencia) VALUES ($1, $2, $3)", [name, unit, stock]);
 }
 
-export async function updateSupply({ id, unit, stock, price, priceQuantity }: SupplyChanges): Promise<void> {
-  await query("UPDATE insumos SET unidad = $1, existencia = $2, precio = $3, cantidad_precio = $4 WHERE id = $5", [
+export async function deleteSupply(id: number): Promise<void> {
+  await query("DELETE FROM insumos WHERE id = $1", [id]);
+}
+
+export async function updateSupply({ id, unit, stockChange, price, priceQuantity }: SupplyChanges): Promise<void> {
+  await query("UPDATE insumos SET unidad = $1, existencia = existencia + $2, precio = $3, cantidad_precio = $4 WHERE id = $5", [
     unit,
-    stock,
+    stockChange,
     price,
     priceQuantity,
     id,

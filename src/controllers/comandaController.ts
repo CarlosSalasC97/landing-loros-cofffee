@@ -4,18 +4,27 @@ import { revalidatePath } from "next/cache";
 import { ACCOUNTING_PATH, SALES_CATEGORY } from "@/data/accounting";
 import { CLOSING_NOTE, collectedMethods, comandaPaymentMethods, COMANDAS_PATH } from "@/data/comandas";
 import { CUSTOMER_NAME_MAX_LENGTH } from "@/data/orderMenu";
+import { SUPPLIES_PATH } from "@/data/supplies";
 import { requireAdmin, requireStaff } from "@/lib/adminAccess";
 import { buildComandaLines, calculateComandaTotal, summarizeDay } from "@/lib/comandas";
 import { getToday, isValidDate } from "@/lib/dates";
 import { formatAmount } from "@/lib/format";
 import { readField } from "@/lib/formData";
 import { createEntries, hasActiveSales } from "@/models/accountingModel";
-import { createComanda, findComandaDates, listComandasByDate, payCredit, voidComanda } from "@/models/comandaModel";
+import {
+  createComanda,
+  findComandaDates,
+  listComandasByDate,
+  payCredit,
+  voidComanda,
+  type CreatedComanda,
+} from "@/models/comandaModel";
 import type { ComandaInput } from "@/types/comanda";
 
 export interface ComandaState {
   error?: string;
   success?: string;
+  warnings?: string[];
 }
 
 const CLOSED_DAY_MESSAGE = "Las ventas de ese día ya están en Contabilidad. Anúlalas allí antes de cambiar sus comandas.";
@@ -23,6 +32,15 @@ const CLOSED_DAY_MESSAGE = "Las ventas de ese día ya están en Contabilidad. An
 function readComandaId(formData: FormData): number | null {
   const id = Number(readField(formData, "comandaId"));
   return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
+function buildStockWarnings({ productsWithoutRecipe, shortSupplies }: CreatedComanda): string[] {
+  const warnings: string[] = [];
+  if (productsWithoutRecipe.length > 0) {
+    warnings.push(`Sin receta, no se descontaron insumos: ${productsWithoutRecipe.join(", ")}.`);
+  }
+  if (shortSupplies.length > 0) warnings.push(`Existencia en negativo: ${shortSupplies.join(", ")}.`);
+  return warnings;
 }
 
 export async function registerComanda({ customer, paymentMethod, items }: ComandaInput): Promise<ComandaState> {
@@ -39,9 +57,13 @@ export async function registerComanda({ customer, paymentMethod, items }: Comand
   const total = calculateComandaTotal(lines);
   try {
     if (await hasActiveSales(date)) return { error: CLOSED_DAY_MESSAGE };
-    const number = await createComanda({ date, customer: name, paymentMethod: method.value, total, lines }, userId);
+    const created = await createComanda({ date, customer: name, paymentMethod: method.value, total, lines }, userId);
     revalidatePath(COMANDAS_PATH, "layout");
-    return { success: `Comanda #${number} de ${name}: ${formatAmount(total)}.` };
+    revalidatePath(SUPPLIES_PATH);
+    return {
+      success: `Comanda #${created.number} de ${name}: ${formatAmount(total)}.`,
+      warnings: buildStockWarnings(created),
+    };
   } catch (error) {
     console.error("Error al guardar la comanda:", error);
     return { error: "No pudimos guardar la comanda. Intenta de nuevo." };
@@ -57,6 +79,7 @@ export async function voidComandaAction(_previousState: ComandaState, formData: 
   if (isClosed) return { error: CLOSED_DAY_MESSAGE };
   await voidComanda(comandaId, userId);
   revalidatePath(COMANDAS_PATH, "layout");
+  revalidatePath(SUPPLIES_PATH);
   return {};
 }
 

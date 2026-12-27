@@ -11,15 +11,21 @@ export interface ComandaLine {
   unitPrice: number;
 }
 
+export interface NewComandaLine extends ComandaLine {
+  /** Nombre en la tabla `productos` cuya receta descuenta insumos. */
+  recipeProduct: string;
+}
+
 export interface NewComanda {
   date: string;
   customer: string;
   paymentMethod: ComandaPaymentMethod;
   total: number;
-  lines: ComandaLine[];
+  lines: NewComandaLine[];
 }
 
-export interface Comanda extends NewComanda {
+export interface Comanda extends Omit<NewComanda, "lines"> {
+  lines: ComandaLine[];
   id: number;
   number: number;
   paidOn: string | null;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { DeleteSupplyButton } from "@/components/admin/DeleteSupplyButton";
 import { FormError } from "@/components/ui/FormError";
 import { FormSuccess } from "@/components/ui/FormSuccess";
 import { SelectField } from "@/components/ui/SelectField";
@@ -8,6 +9,7 @@ import { SubmitButton } from "@/components/ui/SubmitButton";
 import { TextField } from "@/components/ui/TextField";
 import { editSupply, type EditSupplyState } from "@/controllers/supplyController";
 import { supplyLimits, supplyUnits } from "@/data/supplies";
+import { cn } from "@/lib/cn";
 import { formatAmount } from "@/lib/format";
 import type { SupplySummary } from "@/models/supplyModel";
 
@@ -21,7 +23,7 @@ export function SupplyStockItem({ id, name, unit, stock, price, priceQuantity }:
     <details>
       <summary className="flex min-h-11 cursor-pointer items-center gap-3 py-2">
         <span className="min-w-0 flex-1 truncate font-semibold">{name}</span>
-        <span className="shrink-0 text-sm tabular-nums text-muted">
+        <span className={cn("shrink-0 text-sm tabular-nums text-muted", stock < 0 && "font-bold text-red")}>
           {stock} {unit}
           {price !== null && ` · ${formatAmount(price)} / ${priceQuantity} ${unit}`}
         </span>
@@ -29,6 +31,7 @@ export function SupplyStockItem({ id, name, unit, stock, price, priceQuantity }:
       {/* La key vuelve a montar los campos cuando cambian los datos guardados. */}
       <form key={`${unit}-${stock}-${price}-${priceQuantity}`} action={formAction} className="flex flex-col gap-5 pb-5 pt-2" noValidate>
         <input type="hidden" name="supplyId" value={id} />
+        <input type="hidden" name="shownStock" value={stock} />
         <TextField
           label="Precio (₡)"
           id={`price-${id}`}
@@ -73,6 +76,7 @@ export function SupplyStockItem({ id, name, unit, stock, price, priceQuantity }:
           Guardar cambios
         </SubmitButton>
       </form>
+      <DeleteSupplyButton id={id} name={name} />
     </details>
   );
 }

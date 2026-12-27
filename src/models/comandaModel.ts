@@ -1,9 +1,16 @@
 import "server-only";
 import type { QueryResultRow } from "pg";
 import { isDuplicateError, query, withTransaction } from "@/lib/db";
+import { consumeRecipe, returnConsumedStock, takeConsumedStock } from "@/models/consumptionModel";
 import type { CollectedMethod, Comanda, ComandaPaymentMethod, NewComanda } from "@/types/comanda";
 
 const NUMBER_ATTEMPTS = 3;
+
+export interface CreatedComanda {
+  number: number;
+  productsWithoutRecipe: string[];
+  shortSupplies: string[];
+}
 
 interface ComandaLineRow extends QueryResultRow {
   id: number;
@@ -66,7 +73,7 @@ export function listPendingCredits(): Promise<Comanda[]> {
   return listComandas("c.forma_pago = 'credito' AND c.pagada_en IS NULL AND c.anulado_en IS NULL", []);
 }
 
-async function insertComanda({ date, customer, paymentMethod, total, lines }: NewComanda, userId: number): Promise<number> {
+async function insertComanda({ date, customer, paymentMethod, total, lines }: NewComanda, userId: number): Promise<CreatedComanda> {
   return withTransaction(async (connection) => {
     const { rows: [{ numero }] } = await connection.query(
       "SELECT COALESCE(MAX(numero), 0) + 1 AS numero FROM comandas",
@@ -75,18 +82,22 @@ async function insertComanda({ date, customer, paymentMethod, total, lines }: Ne
       "INSERT INTO comandas (numero, fecha, cliente, forma_pago, total, usuario_id) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",
       [numero, date, customer, paymentMethod, total, userId],
     );
+    const productsWithoutRecipe = new Set<string>();
     for (const line of lines) {
-      await connection.query(
-        "INSERT INTO comanda_lineas (comanda_id, producto, detalle, cantidad, precio_unitario) VALUES ($1, $2, $3, $4, $5)",
+      const { rows: [{ id: lineId }] } = await connection.query(
+        "INSERT INTO comanda_lineas (comanda_id, producto, detalle, cantidad, precio_unitario) VALUES ($1, $2, $3, $4, $5) RETURNING id",
         [id, line.product, line.detail, line.quantity, line.unitPrice],
       );
+      const hasRecipe = await consumeRecipe(connection, lineId, line.recipeProduct, line.quantity);
+      if (!hasRecipe) productsWithoutRecipe.add(line.recipeProduct);
     }
-    return Number(numero);
+    const shortSupplies = await takeConsumedStock(connection, id);
+    return { number: Number(numero), productsWithoutRecipe: [...productsWithoutRecipe], shortSupplies };
   });
 }
 
-/** Devuelve el número asignado. Si dos cajas piden el mismo a la vez, la llave única obliga a reintentar. */
-export async function createComanda(comanda: NewComanda, userId: number): Promise<number> {
+/** Si dos cajas piden el mismo a la vez, la llave única obliga a reintentar. */
+export async function createComanda(comanda: NewComanda, userId: number): Promise<CreatedComanda> {
   for (let attempt = 1; ; attempt++) {
     try {
       return await insertComanda(comanda, userId);
@@ -106,10 +117,13 @@ export async function findComandaDates(comandaId: number): Promise<{ date: strin
 }
 
 export async function voidComanda(comandaId: number, userId: number): Promise<void> {
-  await query("UPDATE comandas SET anulado_en = NOW(), anulado_por = $1 WHERE id = $2 AND anulado_en IS NULL", [
-    userId,
-    comandaId,
-  ]);
+  await withTransaction(async (connection) => {
+    const { rowCount } = await connection.query(
+      "UPDATE comandas SET anulado_en = NOW(), anulado_por = $1 WHERE id = $2 AND anulado_en IS NULL",
+      [userId, comandaId],
+    );
+    if (rowCount === 1) await returnConsumedStock(connection, comandaId);
+  });
 }
 
 export async function payCredit(comandaId: number, date: string, method: CollectedMethod): Promise<void> {
