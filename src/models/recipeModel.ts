@@ -48,6 +48,10 @@ export async function listProductNamesUsingSupply(supplyId: number): Promise<str
   return rows.map((row) => row.nombre);
 }
 
+export async function deleteRecipeItem(productId: number, supplyId: number): Promise<void> {
+  await query("DELETE FROM recetas WHERE producto_id = $1 AND insumo_id = $2", [productId, supplyId]);
+}
+
 export async function createRecipeItems(productId: number, items: PurchasedSupply[]): Promise<void> {
   await query(
     "INSERT INTO recetas (producto_id, insumo_id, cantidad) SELECT $1::int, * FROM unnest($2::int[], $3::numeric[])",

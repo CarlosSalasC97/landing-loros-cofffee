@@ -3,16 +3,40 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { RECIPES_PATH, recipeLinesMax } from "@/data/recipes";
-import { readValues } from "@/lib/formData";
+import { readField, readValues } from "@/lib/formData";
 import { getSession } from "@/lib/session";
 import { parseSupplyLines, supplyLineFields } from "@/lib/supplyLines";
-import { createRecipeItems, listRecipeSupplyIds } from "@/models/recipeModel";
+import { createRecipeItems, deleteRecipeItem, listRecipeSupplyIds } from "@/models/recipeModel";
 
 export interface RegisterRecipeState {
   error?: string;
   success?: string;
   values?: Record<string, string>;
   savedAt?: number;
+}
+
+export interface RemoveRecipeItemState {
+  error?: string;
+}
+
+export async function removeRecipeItem(
+  _previousState: RemoveRecipeItemState,
+  formData: FormData,
+): Promise<RemoveRecipeItemState> {
+  if (!(await getSession())) redirect("/login");
+
+  const productId = Number(readField(formData, "productId"));
+  const supplyId = Number(readField(formData, "supplyId"));
+  if (![productId, supplyId].every((id) => Number.isSafeInteger(id) && id > 0)) return { error: "Recarga la página." };
+
+  try {
+    await deleteRecipeItem(productId, supplyId);
+  } catch (error) {
+    console.error("Error al quitar el insumo de la receta:", error);
+    return { error: "No pudimos quitar el insumo. Intenta de nuevo." };
+  }
+  revalidatePath(RECIPES_PATH);
+  return {};
 }
 
 export async function registerRecipe(

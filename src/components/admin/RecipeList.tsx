@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { RemoveRecipeItemButton } from "@/components/admin/RemoveRecipeItemButton";
 import { fieldControlClasses } from "@/components/ui/fieldStyles";
 import { matchesSearch } from "@/lib/search";
 import type { Recipe } from "@/models/recipeModel";
@@ -36,11 +37,17 @@ export function RecipeList({ recipes }: { recipes: Recipe[] }) {
               </summary>
               <ul className="flex flex-col gap-1 pb-3">
                 {items.map(({ supplyId, supplyName, unit, quantity }) => (
-                  <li key={supplyId} className="flex justify-between gap-4">
-                    <span>{supplyName}</span>
+                  <li key={supplyId} className="flex items-center gap-3">
+                    <span className="min-w-0 flex-1">{supplyName}</span>
                     <span className="text-muted">
                       {quantity} {unit}
                     </span>
+                    <RemoveRecipeItemButton
+                      productId={productId}
+                      productName={productName}
+                      supplyId={supplyId}
+                      supplyName={supplyName}
+                    />
                   </li>
                 ))}
               </ul>
