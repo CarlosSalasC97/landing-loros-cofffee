@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { CardStampList } from "@/components/admin/CardStampList";
 import { CardStampPanel } from "@/components/admin/CardStampPanel";
 import { Container } from "@/components/ui/Container";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -7,7 +8,7 @@ import { TextField } from "@/components/ui/TextField";
 import { siteConfig } from "@/data/site";
 import { normalizePhone } from "@/lib/phone";
 import { getSession } from "@/lib/session";
-import { findCardByPhone, type LoyaltyCard } from "@/models/loyaltyCardModel";
+import { findCardByPhone, listCards, type LoyaltyCard } from "@/models/loyaltyCardModel";
 
 export const metadata: Metadata = {
   title: `Panel | ${siteConfig.name}`,
@@ -38,7 +39,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
   if (!session) redirect("/login");
 
   const { telefono, aviso } = await searchParams;
-  const { card, error } = await searchCard(telefono);
+  const [{ card, error }, cards] = await Promise.all([searchCard(telefono), listCards()]);
   const notice = aviso ? noticeMessages[aviso] : undefined;
 
   return (
@@ -72,6 +73,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
       )}
       {error && <p className="font-semibold text-red">{error}</p>}
       {card && <CardStampPanel card={card} />}
+      <CardStampList cards={cards} />
     </Container>
   );
 }

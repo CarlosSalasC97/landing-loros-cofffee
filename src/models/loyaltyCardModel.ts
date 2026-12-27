@@ -52,6 +52,11 @@ export function findCardByPhone(phone: string): Promise<LoyaltyCard | null> {
   return findOneCard("telefono", phone);
 }
 
+export async function listCards(): Promise<LoyaltyCard[]> {
+  const rows = await query<CardRow>(`SELECT ${CARD_COLUMNS} FROM clientes ORDER BY sellos DESC, nombre`);
+  return rows.map(toCard);
+}
+
 async function recordMovement(
   connection: PoolClient,
   cardId: number,
