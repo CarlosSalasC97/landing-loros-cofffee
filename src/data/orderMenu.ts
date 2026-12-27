@@ -79,7 +79,6 @@ export const orderProducts: OrderProduct[] = [
     basePrice: 2000,
     groups: [sweetBase, fruitGroup(1), toppings],
   },
-  bakeryItem("almond-crepa", "Crepa almendra", 2600),
   bakeryItem("pancakes", "Panqueques", 2000),
   bakeryItem("capresso", "Capresso", 2500),
   { id: "pan-pizza", category: "bakery", label: "Pan pizza", basePrice: 2500, groups: [] },
