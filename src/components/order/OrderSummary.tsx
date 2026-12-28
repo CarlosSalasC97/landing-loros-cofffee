@@ -11,10 +11,14 @@ import { OrderItemList } from "./OrderItemList";
 interface OrderSummaryProps {
   customerName: string;
   items: OrderItem[];
+  onSend: () => void;
 }
 
-export function OrderSummary({ customerName, items }: OrderSummaryProps) {
+export function OrderSummary({ customerName, items, onSend }: OrderSummaryProps) {
   const orderUrl = buildWhatsAppUrl(siteConfig.whatsapp.international, buildOrderMessage(customerName, items));
+
+  // Se difiere para que el enlace abra WhatsApp antes de que el resumen desaparezca.
+  const sendOrder = () => setTimeout(onSend);
 
   return (
     <section aria-labelledby="tu-pedido" className="flex flex-col gap-4 rounded-card bg-white p-4">
@@ -27,7 +31,7 @@ export function OrderSummary({ customerName, items }: OrderSummaryProps) {
         <span>{formatPrice(calculateOrderTotal(items))}</span>
       </p>
       {/* Enlace y no window.open: los bloqueadores y navegadores internos de apps lo frenan sin avisar. */}
-      <a href={orderUrl} target="_blank" rel="noopener noreferrer" className={primaryButtonClasses}>
+      <a href={orderUrl} target="_blank" rel="noopener noreferrer" onClick={sendOrder} className={primaryButtonClasses}>
         <WhatsAppIcon size={18} />
         Enviar pedido por WhatsApp
       </a>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { addOrderItem, useOrderItems } from "@/lib/orderStore";
+import { addOrderItem, clearOrder, useOrderItems } from "@/lib/orderStore";
 import { CustomerNameForm } from "./CustomerNameForm";
 import { MenuPicker } from "./MenuPicker";
 import { OrderSummary } from "./OrderSummary";
@@ -16,13 +16,19 @@ export function OrderBuilder() {
     setIsNameConfirmed(true);
   };
 
+  const startNewOrder = () => {
+    clearOrder();
+    setCustomerName("");
+    setIsNameConfirmed(false);
+  };
+
   return (
     <div className="mx-auto w-full max-w-lg rounded-card border-[3px] border-orange bg-cream p-6 shadow-2xl sm:p-8">
       {isNameConfirmed ? (
         <div className="flex flex-col gap-5">
           <h2 className="text-[28px] text-brown">{customerName}, ¿qué se te antoja?</h2>
           <MenuPicker onAdd={addOrderItem} />
-          {items.length > 0 && <OrderSummary customerName={customerName} items={items} />}
+          {items.length > 0 && <OrderSummary customerName={customerName} items={items} onSend={startNewOrder} />}
           <button
             type="button"
             onClick={() => setIsNameConfirmed(false)}
