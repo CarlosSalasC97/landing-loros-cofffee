@@ -94,7 +94,6 @@ Casi todo el contenido editable está en `src/data/`:
 | Archivo | Contenido |
 | --- | --- |
 | `site.ts` | Nombre, WhatsApp, dirección, horario, mapa y menú de navegación |
-| `products.ts` | Productos del catálogo de la página principal |
 | `orderMenu.ts` | Productos, opciones y precios de "Arma tu pedido" y de las comandas |
 | `loyalty.ts` | Sellos necesarios, sellos de bienvenida y premio |
 | `social.ts` | Perfiles y publicaciones de Instagram y TikTok |
@@ -105,7 +104,7 @@ Casi todo el contenido editable está en `src/data/`:
 | `adminNav.ts` | Menú del panel |
 | `supplies.ts` | Unidades de los insumos |
 
-`products.ts`, `orderMenu.ts` y los productos registrados en el panel son independientes: cambiar uno no actualiza los otros.
+El catálogo de la página principal es una imagen; `orderMenu.ts` y los productos registrados en el panel son independientes de ella y entre sí: cambiar uno no actualiza los otros.
 
 Un método de pago nuevo también requiere modificar el tipo `PaymentMethod` y la columna `metodo_pago` de la base de datos.
 
@@ -118,7 +117,7 @@ Reemplaza el archivo en `public/images/` conservando el mismo nombre:
 | `logo.png` | Logo e ícono del sitio |
 | `hero-bg.webp` | Fondo del inicio |
 | `og-image.jpg` | Vista previa al compartir el enlace (1200 × 630) |
-| `menu/*.jpg` | Fotos del catálogo |
+| `menu/menu.jpg` | Menú que muestra el catálogo |
 | `team/familia.jpg` | Foto de la familia; solo se muestra si `team.ts` no tiene un reel (`instagramReelId`) |
 
 ## Tipografía y colores

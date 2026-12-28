@@ -15,23 +15,6 @@ export interface FamilyPortrait {
   instagramReelId?: string;
 }
 
-export type ProductCategory = "crepas" | "malteadas" | "cafe";
-
-export interface CategoryOption {
-  id: ProductCategory | "todos";
-  label: string;
-}
-
-export interface Product {
-  id: string;
-  name: string;
-  description: string;
-  category: ProductCategory;
-  /** Precio en colones. Si no se define, la tarjeta ofrece cotizar por WhatsApp. */
-  price?: number;
-  image: ImageAsset;
-}
-
 export type SocialNetwork = "instagram" | "tiktok";
 
 export interface SocialEmbed {

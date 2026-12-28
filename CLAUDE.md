@@ -47,7 +47,7 @@ Los formularios son Client Components con `useActionState`; `values` devuelve lo
 
 Son independientes; cambiar uno no actualiza los otros:
 
-- `src/data/products.ts`: tarjetas del catálogo en la landing.
+- `public/images/menu/menu.jpg`: imagen del menú que muestra el catálogo de la landing.
 - `src/data/orderMenu.ts`: productos, opciones y precios de "Arma tu pedido".
 - Tabla `productos`: la que usan el panel y las recetas.
 
