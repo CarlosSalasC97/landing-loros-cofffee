@@ -59,22 +59,19 @@ const toppings: OrderGroup = {
   options: unpriced("Maní", "Almendras", "Chispas de colores", "Oreo"),
 };
 
-const crepeGroups: OrderGroup[] = [
-  sweetBase,
-  fruitGroup(2),
-  { id: "ice-cream", label: "Helado", max: 1, options: unpriced("Vainilla", "Caramelo", "CremaChip", "Napolitano") },
-  toppings,
-];
-
 export const orderProducts: OrderProduct[] = [
   {
     id: "crepa",
     category: "bakery",
     label: "Crepa",
     basePrice: 2500,
-    groups: crepeGroups,
+    groups: [
+      sweetBase,
+      fruitGroup(2),
+      { id: "ice-cream", label: "Helado", max: 1, options: unpriced("Vainilla", "Caramelo", "CremaChip", "Napolitano") },
+      toppings,
+    ],
   },
-  { id: "crepa-almendra", category: "bakery", label: "Crepa de almendra", basePrice: 2600, groups: crepeGroups },
   {
     id: "waffles",
     category: "bakery",
@@ -84,6 +81,7 @@ export const orderProducts: OrderProduct[] = [
   },
   bakeryItem("pancakes", "Panqueques", 2000),
   { id: "capresso", category: "bakery", label: "Capresso", basePrice: 2500, groups: [] },
+  { id: "pan-pizza", category: "bakery", label: "Pan pizza", basePrice: 2500, groups: [] },
   {
     id: "milkshake",
     category: "cold-drinks",
@@ -97,6 +95,7 @@ export const orderProducts: OrderProduct[] = [
         options: [
           "Capuchino",
           "Fresa",
+          "Melocotón",
           "Chocolate",
           "Mocca",
           "Irlandesa",
@@ -131,6 +130,7 @@ export const orderProducts: OrderProduct[] = [
     groups: [
       drinkGroup([
         { label: "Batido de fresas", price: 1700 },
+        { label: "Batido de melocotón", price: 1700 },
         { label: "Chocolate frío", price: 1500 },
       ]),
       drinkExtras,
@@ -144,11 +144,8 @@ export const orderProducts: OrderProduct[] = [
       drinkGroup([
         { label: "Capuchino", price: 1500 },
         { label: "Latte", price: 1600 },
-        { label: "Flat White", price: 1600 },
-        { label: "Mocca", price: 1700 },
-        { label: "Irlandés", price: 2000 },
+        { label: "Mocca", price: 1750 },
         { label: "Americano", price: 1100 },
-        { label: "Lungo", price: 1200 },
         { label: "Chocolate caliente", price: 1200 },
       ]),
       drinkExtras,
