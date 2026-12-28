@@ -3,16 +3,15 @@ import type { OrderItem } from "@/types/order";
 /** Nombre en la tabla `productos` de cada producto del menú; si depende de una opción, se indica por opción. */
 const menuRecipes: Record<string, string | { group: string; byOption?: Record<string, string> }> = {
   crepa: "Crepas",
+  "crepa-almendra": "Crepas almendra",
   waffles: "Waffles",
   pancakes: "Panqueques",
   capresso: "Capresso",
-  "pan-pizza": "Pan pizza",
   milkshake: {
     group: "flavor",
     byOption: {
       Capuchino: "Malteada de Capuchino",
       Fresa: "Malteada de Fresa",
-      Melocotón: "Malteada de Melocotón",
       Chocolate: "Malteada de Chocolate",
       Mocca: "Malteada de Mocca",
       Irlandesa: "Malteada de Irlandesa",
@@ -32,9 +31,17 @@ const toppingRecipe = (option: string): string => `Topping: ${option}`;
 const crepaRecipe = (option: string): string => `Crepa: ${option}`;
 const waffleRecipe = (option: string): string => `Waffle: ${option}`;
 
+const crepaOptionRecipes = {
+  base: crepaRecipe,
+  fruit: crepaRecipe,
+  "ice-cream": () => crepaRecipe("Helado"),
+  toppings: toppingRecipe,
+};
+
 /** Grupos cuyas opciones descuentan su propia receta. La porción cambia entre crepa y waffle, por eso van aparte. */
 const optionRecipes: Record<string, Record<string, (option: string) => string>> = {
-  crepa: { base: crepaRecipe, fruit: crepaRecipe, "ice-cream": () => crepaRecipe("Helado"), toppings: toppingRecipe },
+  crepa: crepaOptionRecipes,
+  "crepa-almendra": crepaOptionRecipes,
   waffles: { base: waffleRecipe, fruit: waffleRecipe, toppings: toppingRecipe },
 };
 const sharedOptionRecipes = { extras: sameName };
