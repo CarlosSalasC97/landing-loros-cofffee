@@ -144,11 +144,8 @@ export const orderProducts: OrderProduct[] = [
       drinkGroup([
         { label: "Capuchino", price: 1500 },
         { label: "Latte", price: 1600 },
-        { label: "Flat White", price: 1600 },
         { label: "Mocca", price: 1750 },
-        { label: "Irlandés", price: 2000 },
         { label: "Americano", price: 1100 },
-        { label: "Lungo", price: 1200 },
         { label: "Chocolate caliente", price: 1200 },
       ]),
       drinkExtras,
