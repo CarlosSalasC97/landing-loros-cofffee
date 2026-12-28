@@ -1,5 +1,5 @@
 import { collectedMethods, comandaLimits } from "@/data/comandas";
-import { findRecipeProduct } from "@/data/menuRecipes";
+import { findRecipeProducts } from "@/data/menuRecipes";
 import { calculateTotal, describeSelection, findMissingGroup, findProduct } from "@/lib/order";
 import type { CollectedMethod, Comanda, ComandaLine, NewComandaLine } from "@/types/comanda";
 import type { OrderItem } from "@/types/order";
@@ -25,7 +25,7 @@ export function buildComandaLines(items: OrderItem[]): NewComandaLine[] | null {
       detail: describeSelection(item).join(" · "),
       quantity: item.quantity,
       unitPrice: calculateTotal(product, item.selection),
-      recipeProduct: findRecipeProduct(item),
+      recipeProducts: findRecipeProducts(item),
     };
   });
 }

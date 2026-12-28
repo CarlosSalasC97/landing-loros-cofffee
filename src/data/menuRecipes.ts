@@ -27,11 +27,33 @@ const menuRecipes: Record<string, string | { group: string; byOption?: Record<st
   "hot-drink": { group: "drink" },
 };
 
+const sameName = (option: string): string => option;
+const toppingRecipe = (option: string): string => `Topping: ${option}`;
+const crepaRecipe = (option: string): string => `Crepa: ${option}`;
+const waffleRecipe = (option: string): string => `Waffle: ${option}`;
+
+/** Grupos cuyas opciones descuentan su propia receta. La porción cambia entre crepa y waffle, por eso van aparte. */
+const optionRecipes: Record<string, Record<string, (option: string) => string>> = {
+  crepa: { base: crepaRecipe, fruit: crepaRecipe, "ice-cream": () => crepaRecipe("Helado"), toppings: toppingRecipe },
+  waffles: { base: waffleRecipe, fruit: waffleRecipe, toppings: toppingRecipe },
+};
+const sharedOptionRecipes = { extras: sameName };
+
 /** Sin una relación propia, la opción o el producto se llama igual en `productos`. */
-export function findRecipeProduct({ productId, selection }: OrderItem): string {
+function findMainRecipe({ productId, selection }: OrderItem): string {
   const recipe = menuRecipes[productId];
   if (!recipe) return productId;
   if (typeof recipe === "string") return recipe;
   const option = selection[recipe.group]?.[0] ?? productId;
   return recipe.byOption?.[option] ?? option;
+}
+
+function findOptionRecipes({ productId, selection }: OrderItem): string[] {
+  return Object.entries({ ...sharedOptionRecipes, ...optionRecipes[productId] }).flatMap(([groupId, toRecipeName]) =>
+    (selection[groupId] ?? []).map(toRecipeName),
+  );
+}
+
+export function findRecipeProducts(item: OrderItem): string[] {
+  return [findMainRecipe(item), ...findOptionRecipes(item)];
 }

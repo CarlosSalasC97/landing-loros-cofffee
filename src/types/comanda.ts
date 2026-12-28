@@ -12,8 +12,8 @@ export interface ComandaLine {
 }
 
 export interface NewComandaLine extends ComandaLine {
-  /** Nombre en la tabla `productos` cuya receta descuenta insumos. */
-  recipeProduct: string;
+  /** Nombres en la tabla `productos` cuyas recetas descuentan insumos: el producto y sus opciones. */
+  recipeProducts: string[];
 }
 
 export interface NewComanda {

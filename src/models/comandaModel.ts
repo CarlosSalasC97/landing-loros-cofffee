@@ -88,8 +88,10 @@ async function insertComanda({ date, customer, paymentMethod, total, lines }: Ne
         "INSERT INTO comanda_lineas (comanda_id, producto, detalle, cantidad, precio_unitario) VALUES ($1, $2, $3, $4, $5) RETURNING id",
         [id, line.product, line.detail, line.quantity, line.unitPrice],
       );
-      const hasRecipe = await consumeRecipe(connection, lineId, line.recipeProduct, line.quantity);
-      if (!hasRecipe) productsWithoutRecipe.add(line.recipeProduct);
+      for (const recipeProduct of line.recipeProducts) {
+        const hasRecipe = await consumeRecipe(connection, lineId, recipeProduct, line.quantity);
+        if (!hasRecipe) productsWithoutRecipe.add(recipeProduct);
+      }
     }
     const shortSupplies = await takeConsumedStock(connection, id);
     return { number: Number(numero), productsWithoutRecipe: [...productsWithoutRecipe], shortSupplies };
