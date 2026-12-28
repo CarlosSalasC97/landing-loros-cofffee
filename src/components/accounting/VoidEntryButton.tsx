@@ -1,13 +1,7 @@
 "use client";
 
-import type { FormEvent } from "react";
+import { ConfirmSubmitButton } from "@/components/ui/ConfirmSubmitButton";
 import { voidAccountingEntry } from "@/controllers/accountingController";
-
-const CONFIRMATION_MESSAGE = "¿Anular este movimiento? Dejará de sumar, pero seguirá visible en la lista.";
-
-function confirmBeforeSubmit(event: FormEvent<HTMLFormElement>) {
-  if (!window.confirm(CONFIRMATION_MESSAGE)) event.preventDefault();
-}
 
 interface VoidEntryButtonProps {
   entryId: number;
@@ -17,15 +11,17 @@ interface VoidEntryButtonProps {
 
 export function VoidEntryButton({ entryId, description, action = voidAccountingEntry }: VoidEntryButtonProps) {
   return (
-    <form action={action} onSubmit={confirmBeforeSubmit}>
+    <form action={action}>
       <input type="hidden" name="entryId" value={entryId} />
-      <button
-        type="submit"
-        aria-label={`Anular ${description}`}
-        className="min-h-10 cursor-pointer rounded-full px-3 text-sm font-bold text-red transition-colors duration-200 hover:bg-red/10"
+      <ConfirmSubmitButton
+        ariaLabel={`Anular ${description}`}
+        title="¿Anular este movimiento?"
+        message="Dejará de sumar, pero seguirá visible en la lista."
+        confirmLabel="Anular"
+        className="min-h-10 cursor-pointer rounded-full px-3 text-sm font-bold text-red transition-colors duration-200 hover:bg-red/10 disabled:pointer-events-none disabled:opacity-60"
       >
         Anular
-      </button>
+      </ConfirmSubmitButton>
     </form>
   );
 }

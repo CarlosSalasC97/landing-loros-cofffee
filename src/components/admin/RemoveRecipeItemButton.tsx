@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, type FormEvent } from "react";
+import { useActionState } from "react";
+import { ConfirmSubmitButton } from "@/components/ui/ConfirmSubmitButton";
 import { FormError } from "@/components/ui/FormError";
 import { removeRecipeItem, type RemoveRecipeItemState } from "@/controllers/recipeController";
 
@@ -14,24 +15,22 @@ interface RemoveRecipeItemButtonProps {
 }
 
 export function RemoveRecipeItemButton({ productId, productName, supplyId, supplyName }: RemoveRecipeItemButtonProps) {
-  const [state, formAction, isPending] = useActionState(removeRecipeItem, initialState);
-
-  const confirmRemoval = (event: FormEvent<HTMLFormElement>) => {
-    if (!window.confirm(`¿Quitar "${supplyName}" de la receta de ${productName}?`)) event.preventDefault();
-  };
+  const [state, formAction] = useActionState(removeRecipeItem, initialState);
 
   return (
-    <form action={formAction} onSubmit={confirmRemoval} className="flex flex-col items-end gap-1">
+    <form action={formAction} className="flex flex-col items-end gap-1">
       <input type="hidden" name="productId" value={productId} />
       <input type="hidden" name="supplyId" value={supplyId} />
-      <button
-        type="submit"
-        disabled={isPending}
-        aria-label={`Quitar ${supplyName} de ${productName}`}
+      <ConfirmSubmitButton
+        pendingLabel="Quitando…"
+        ariaLabel={`Quitar ${supplyName} de ${productName}`}
+        title="¿Quitar de la receta?"
+        message={`"${supplyName}" dejará de formar parte de la receta de ${productName}.`}
+        confirmLabel="Quitar"
         className="min-h-10 cursor-pointer rounded-full px-3 text-sm font-bold text-red transition-colors duration-200 hover:bg-red/10 disabled:pointer-events-none disabled:opacity-60"
       >
-        {isPending ? "Quitando…" : "Quitar"}
-      </button>
+        Quitar
+      </ConfirmSubmitButton>
       <FormError message={state.error} />
     </form>
   );

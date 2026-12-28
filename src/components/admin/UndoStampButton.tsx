@@ -1,42 +1,31 @@
 "use client";
 
-import type { FormEvent } from "react";
-import { useFormStatus } from "react-dom";
+import { ConfirmSubmitButton } from "@/components/ui/ConfirmSubmitButton";
 import { undoCardMovement } from "@/controllers/loyaltyController";
 import type { LoyaltyCard, UndoableMovement } from "@/models/loyaltyCardModel";
 
-const undoCopy: Record<UndoableMovement["type"], { label: string; question: string }> = {
-  compra: { label: "Eliminar último sello", question: "¿Eliminar el último sello de" },
-  canje: { label: "Deshacer último canje", question: "¿Devolver los sellos del último canje de" },
+const undoCopy: Record<UndoableMovement["type"], { label: string; title: string; detail: string }> = {
+  compra: { label: "Eliminar último sello", title: "¿Eliminar el último sello?", detail: "Se quitará un sello a" },
+  canje: { label: "Deshacer último canje", title: "¿Deshacer el último canje?", detail: "Se devolverán los sellos a" },
 };
 
-function UndoSubmit({ label }: { label: string }) {
-  const { pending } = useFormStatus();
-
-  return (
-    <button
-      type="submit"
-      disabled={pending}
-      className="min-h-12 w-full cursor-pointer rounded-full border-2 border-cream/30 px-6 text-[15px] font-bold text-cream transition-colors duration-200 hover:bg-cream/10 disabled:pointer-events-none disabled:opacity-60"
-    >
-      {pending ? "Eliminando…" : label}
-    </button>
-  );
-}
-
 export function UndoStampButton({ card, movement }: { card: LoyaltyCard; movement: UndoableMovement }) {
-  const { label, question } = undoCopy[movement.type];
-
-  const confirmUndo = (event: FormEvent<HTMLFormElement>) => {
-    if (!window.confirm(`${question} ${card.name}?`)) event.preventDefault();
-  };
+  const { label, title, detail } = undoCopy[movement.type];
 
   return (
-    <form action={undoCardMovement} onSubmit={confirmUndo}>
+    <form action={undoCardMovement}>
       <input type="hidden" name="cardId" value={card.id} />
       <input type="hidden" name="phone" value={card.phone} />
       <input type="hidden" name="movementId" value={movement.id} />
-      <UndoSubmit label={label} />
+      <ConfirmSubmitButton
+        pendingLabel="Eliminando…"
+        title={title}
+        message={`${detail} ${card.name}.`}
+        confirmLabel="Eliminar"
+        className="min-h-12 w-full cursor-pointer rounded-full border-2 border-cream/30 px-6 text-[15px] font-bold text-cream transition-colors duration-200 hover:bg-cream/10 disabled:pointer-events-none disabled:opacity-60"
+      >
+        {label}
+      </ConfirmSubmitButton>
     </form>
   );
 }

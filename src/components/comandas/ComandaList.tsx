@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, type FormEvent } from "react";
+import { useActionState } from "react";
+import { ConfirmSubmitButton } from "@/components/ui/ConfirmSubmitButton";
 import { FormError } from "@/components/ui/FormError";
 import { collectCredit, voidComandaAction, type ComandaState } from "@/controllers/comandaController";
 import { collectedMethods, getPaymentLabel } from "@/data/comandas";
@@ -11,10 +12,6 @@ import type { Comanda } from "@/types/comanda";
 
 const initialState: ComandaState = {};
 const actionClasses = "min-h-10 cursor-pointer rounded-full px-3 text-sm font-bold transition-colors duration-200";
-
-function confirmVoid(event: FormEvent<HTMLFormElement>) {
-  if (!window.confirm("¿Anular esta comanda? Dejará de sumar, pero seguirá visible.")) event.preventDefault();
-}
 
 function describePayment({ paymentMethod, paidOn, paidWith }: Comanda): string {
   const label = getPaymentLabel(paymentMethod);
@@ -66,11 +63,17 @@ function ComandaItem({ comanda }: { comanda: Comanda }) {
           </form>
         )}
         {!isVoided && (
-          <form action={voidAction} onSubmit={confirmVoid}>
+          <form action={voidAction}>
             <input type="hidden" name="comandaId" value={id} />
-            <button type="submit" aria-label={`Anular comanda ${number}`} className={cn(actionClasses, "text-red hover:bg-red/10")}>
+            <ConfirmSubmitButton
+              ariaLabel={`Anular comanda ${number}`}
+              title={`¿Anular la comanda #${number}?`}
+              message="Dejará de sumar, pero seguirá visible."
+              confirmLabel="Anular"
+              className={cn(actionClasses, "text-red hover:bg-red/10 disabled:pointer-events-none disabled:opacity-60")}
+            >
               Anular
-            </button>
+            </ConfirmSubmitButton>
           </form>
         )}
       </div>
