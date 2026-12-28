@@ -1,11 +1,17 @@
+import { UndoStampButton } from "@/components/admin/UndoStampButton";
 import { StampGrid } from "@/components/loyalty/StampGrid";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { redeemCardReward, stampCard } from "@/controllers/loyaltyController";
 import { loyaltyProgram } from "@/data/loyalty";
 import { formatPhone } from "@/lib/phone";
-import type { LoyaltyCard } from "@/models/loyaltyCardModel";
+import type { LoyaltyCard, UndoableMovement } from "@/models/loyaltyCardModel";
 
-export function CardStampPanel({ card }: { card: LoyaltyCard }) {
+interface CardStampPanelProps {
+  card: LoyaltyCard;
+  undoableMovement: UndoableMovement | null;
+}
+
+export function CardStampPanel({ card, undoableMovement }: CardStampPanelProps) {
   const hasReward = card.stamps >= loyaltyProgram.stampsForReward;
 
   return (
@@ -30,6 +36,8 @@ export function CardStampPanel({ card }: { card: LoyaltyCard }) {
         <input type="hidden" name="phone" value={card.phone} />
         <SubmitButton>{hasReward ? `Canjear ${loyaltyProgram.reward}` : "Agregar sello"}</SubmitButton>
       </form>
+
+      {undoableMovement && <UndoStampButton card={card} movement={undoableMovement} />}
     </article>
   );
 }

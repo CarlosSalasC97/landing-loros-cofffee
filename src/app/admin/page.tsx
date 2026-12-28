@@ -8,7 +8,7 @@ import { TextField } from "@/components/ui/TextField";
 import { siteConfig } from "@/data/site";
 import { normalizePhone } from "@/lib/phone";
 import { getSession } from "@/lib/session";
-import { findCardByPhone, listCards, type LoyaltyCard } from "@/models/loyaltyCardModel";
+import { findCardByPhone, findUndoableMovement, listCards, type LoyaltyCard } from "@/models/loyaltyCardModel";
 
 export const metadata: Metadata = {
   title: `Panel | ${siteConfig.name}`,
@@ -20,6 +20,8 @@ const noticeMessages: Record<string, string> = {
   canjeado: "Premio canjeado. La tarjeta vuelve a empezar.",
   "tarjeta-llena": "La tarjeta ya está llena: canjea el premio antes de sumar más sellos.",
   "sin-premio": "Esta tarjeta todavía no tiene premio para canjear.",
+  deshecho: "Movimiento eliminado. La tarjeta quedó como antes.",
+  "sin-cambios": "No se eliminó nada: la tarjeta ya había cambiado.",
 };
 
 interface AdminPageProps {
@@ -40,6 +42,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
 
   const { telefono, aviso } = await searchParams;
   const [{ card, error }, cards] = await Promise.all([searchCard(telefono), listCards()]);
+  const undoableMovement = card ? await findUndoableMovement(card.id) : null;
   const notice = aviso ? noticeMessages[aviso] : undefined;
 
   return (
@@ -72,7 +75,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
         </p>
       )}
       {error && <p className="font-semibold text-red">{error}</p>}
-      {card && <CardStampPanel card={card} />}
+      {card && <CardStampPanel card={card} undoableMovement={undoableMovement} />}
       <CardStampList cards={cards} />
     </Container>
   );

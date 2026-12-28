@@ -6,7 +6,7 @@ import { isDuplicateError } from "@/lib/db";
 import { readField } from "@/lib/formData";
 import { normalizePhone } from "@/lib/phone";
 import { getSession } from "@/lib/session";
-import { addPurchaseStamp, createCard, findCardByPhone, redeemReward } from "@/models/loyaltyCardModel";
+import { addPurchaseStamp, createCard, findCardByPhone, redeemReward, undoMovement } from "@/models/loyaltyCardModel";
 
 export interface RegisterCardState {
   error?: string;
@@ -87,4 +87,14 @@ export async function redeemCardReward(formData: FormData): Promise<void> {
 
   const wasRedeemed = await redeemReward(cardId, staffUserId);
   redirect(adminResultPath(phone, wasRedeemed ? "canjeado" : "sin-premio"));
+}
+
+export async function undoCardMovement(formData: FormData): Promise<void> {
+  await requireStaffUserId();
+  const cardId = Number(readField(formData, "cardId"));
+  const movementId = Number(readField(formData, "movementId"));
+  const phone = readField(formData, "phone");
+
+  const wasUndone = await undoMovement(cardId, movementId);
+  redirect(adminResultPath(phone, wasUndone ? "deshecho" : "sin-cambios"));
 }

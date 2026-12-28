@@ -8,6 +8,11 @@ const CARD_CODE_BYTES = 6;
 
 type StampMovement = "bienvenida" | "compra" | "canje";
 
+export interface UndoableMovement {
+  id: number;
+  type: Exclude<StampMovement, "bienvenida">;
+}
+
 export interface LoyaltyCard {
   id: number;
   code: string;
@@ -70,6 +75,15 @@ async function recordMovement(
   );
 }
 
+export async function findUndoableMovement(cardId: number): Promise<UndoableMovement | null> {
+  const rows = await query<{ id: number; tipo: StampMovement }>(
+    "SELECT id, tipo FROM movimientos_sellos WHERE cliente_id = $1 ORDER BY id DESC LIMIT 1",
+    [cardId],
+  );
+  const last = rows[0];
+  return last && last.tipo !== "bienvenida" ? { id: last.id, type: last.tipo } : null;
+}
+
 export async function createCard(name: string, phone: string): Promise<string> {
   const code = randomBytes(CARD_CODE_BYTES).toString("hex");
   const { welcomeStamps } = loyaltyProgram;
@@ -107,6 +121,28 @@ export async function redeemReward(cardId: number, staffUserId: number): Promise
     );
     if (rowCount === 0) return false;
     await recordMovement(connection, cardId, "canje", -stampsForReward, staffUserId);
+    return true;
+  });
+}
+
+export async function undoMovement(cardId: number, movementId: number): Promise<boolean> {
+  return withTransaction(async (connection) => {
+    // Solo se borra si sigue siendo el último, para que un doble clic no deshaga dos movimientos.
+    const { rows } = await connection.query<{ tipo: StampMovement; cantidad: number }>(
+      `DELETE FROM movimientos_sellos
+       WHERE id = $1 AND cliente_id = $2 AND tipo <> 'bienvenida'
+         AND id = (SELECT MAX(id) FROM movimientos_sellos WHERE cliente_id = $2)
+       RETURNING tipo, cantidad`,
+      [movementId, cardId],
+    );
+    const removed = rows[0];
+    if (!removed) return false;
+
+    const redeemedRewards = removed.tipo === "canje" ? 1 : 0;
+    await connection.query(
+      "UPDATE clientes SET sellos = sellos - $1, premios_canjeados = premios_canjeados - $2 WHERE id = $3",
+      [removed.cantidad, redeemedRewards, cardId],
+    );
     return true;
   });
 }
