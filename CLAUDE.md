@@ -53,7 +53,7 @@ Son independientes; cambiar uno no actualiza los otros:
 
 ### Arma tu pedido
 
-Primero pide nombre y teléfono y revisa si hay tarjeta (`hasCard`, que solo devuelve sí o no); sin tarjeta, el cliente la registra ahí mismo antes de ver el menú. Si la base falla, sigue al menú: una falla nunca frena un pedido. Lo demás funciona en el cliente: el carrito vive en `sessionStorage` (`src/lib/orderStore.ts`, con `useSyncExternalStore`), los precios se calculan en `src/lib/order.ts` y el pedido se envía como mensaje de WhatsApp. No se guarda en la base de datos.
+Primero pide nombre y teléfono y revisa si hay tarjeta (`rememberExistingCard`, que la guarda en la cookie y solo devuelve sí o no); sin tarjeta, el cliente la registra ahí mismo antes de ver el menú. Es el único lugar donde se registran tarjetas: `/tarjeta` solo redirige. Si la base falla, sigue al menú: una falla nunca frena un pedido. Lo demás funciona en el cliente: el carrito vive en `sessionStorage` (`src/lib/orderStore.ts`, con `useSyncExternalStore`), los precios se calculan en `src/lib/order.ts` y el pedido se envía como mensaje de WhatsApp. No se guarda en la base de datos.
 
 Las comandas del panel reutilizan `MenuPicker` y `OrderItemList`, pero guardan el carrito en estado local para no mezclarlo con el pedido público.
 

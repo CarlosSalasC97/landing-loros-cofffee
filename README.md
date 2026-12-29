@@ -8,7 +8,7 @@ Sitio web de Loro's Coffee, cafetería de Río Claro, Puntarenas (Costa Rica). H
 | --- | --- |
 | `/` | Página principal: presentación, catálogo, redes sociales y contacto |
 | `/arma-tu-pedido` | El cliente se identifica (y crea su tarjeta si no tiene), arma su pedido y lo envía por WhatsApp |
-| `/tarjeta` | Registro de la tarjeta de lealtad digital |
+| `/tarjeta` | Lleva a la tarjeta guardada en el celular o, si no hay, a `/arma-tu-pedido`, donde se registra |
 | `/tarjeta/[codigo]` | Tarjeta del cliente con sus sellos y su historial |
 | `/login` | Ingreso del personal |
 | `/admin` | Panel: canjear premios y corregir sellos |

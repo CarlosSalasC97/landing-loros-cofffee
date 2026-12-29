@@ -4,23 +4,18 @@ import { useActionState } from "react";
 import { FormError } from "@/components/ui/FormError";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { TextField } from "@/components/ui/TextField";
-import { registerCard, type RegisterCardState } from "@/controllers/loyaltyController";
+import type { RegisterCardState } from "@/controllers/loyaltyController";
 
 const initialState: RegisterCardState = {};
 
 interface RegisterCardFormProps {
-  action?: (previousState: RegisterCardState, formData: FormData) => Promise<RegisterCardState>;
-  initialName?: string;
-  initialPhone?: string;
-  submitLabel?: string;
+  action: (previousState: RegisterCardState, formData: FormData) => Promise<RegisterCardState>;
+  initialName: string;
+  initialPhone: string;
+  submitLabel: string;
 }
 
-export function RegisterCardForm({
-  action = registerCard,
-  initialName,
-  initialPhone,
-  submitLabel = "Obtener mi tarjeta",
-}: RegisterCardFormProps) {
+export function RegisterCardForm({ action, initialName, initialPhone, submitLabel }: RegisterCardFormProps) {
   const [state, formAction, isPending] = useActionState(action, initialState);
   const hasError = Boolean(state.error);
 

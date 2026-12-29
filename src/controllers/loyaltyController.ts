@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { ORDER_PAGE_PATH } from "@/data/site";
 import { forgetCard, rememberCard } from "@/lib/cardCookie";
 import { isDuplicateError } from "@/lib/db";
 import { readField } from "@/lib/formData";
@@ -16,10 +17,6 @@ export interface RegisterCardState {
   registeredCard?: Customer;
   canContinue?: boolean;
 }
-
-type CardRegistration =
-  | { cardCode: string; customer: Customer }
-  | { failure: RegisterCardState };
 
 const MIN_NAME_LENGTH = 2;
 const MAX_NAME_LENGTH = 100;
@@ -38,52 +35,38 @@ async function findOrCreateCardCode(name: string, phone: string): Promise<string
   }
 }
 
-async function createRememberedCard(formData: FormData): Promise<CardRegistration> {
+export async function registerCard(_previousState: RegisterCardState, formData: FormData): Promise<RegisterCardState> {
   const name = readField(formData, "name");
   const rawPhone = readField(formData, "phone");
   const phone = normalizePhone(rawPhone);
 
   if (name.length < MIN_NAME_LENGTH || name.length > MAX_NAME_LENGTH) {
-    return { failure: { error: "Escribe tu nombre.", name, phone: rawPhone } };
+    return { error: "Escribe tu nombre.", name, phone: rawPhone };
   }
   if (!phone) {
-    return { failure: { error: "Escribe un número de celular de 8 dígitos.", name, phone: rawPhone } };
+    return { error: "Escribe un número de celular de 8 dígitos.", name, phone: rawPhone };
   }
 
   try {
-    const cardCode = await findOrCreateCardCode(name, phone);
-    await rememberCard(cardCode);
-    return { cardCode, customer: { name, phone } };
+    await rememberCard(await findOrCreateCardCode(name, phone));
+    return { registeredCard: { name, phone } };
   } catch (error) {
     console.error("Error al crear la tarjeta:", error);
-    return {
-      failure: { error: "No pudimos crear tu tarjeta. Intenta de nuevo.", name, phone: rawPhone, canContinue: true },
-    };
+    return { error: "No pudimos crear tu tarjeta. Intenta de nuevo.", name, phone: rawPhone, canContinue: true };
   }
 }
 
-export async function registerCard(_previousState: RegisterCardState, formData: FormData): Promise<RegisterCardState> {
-  const registration = await createRememberedCard(formData);
-  if ("failure" in registration) return registration.failure;
-  redirect(`/tarjeta/${registration.cardCode}`);
-}
-
-export async function registerCardForOrder(
-  _previousState: RegisterCardState,
-  formData: FormData,
-): Promise<RegisterCardState> {
-  const registration = await createRememberedCard(formData);
-  return "failure" in registration ? registration.failure : { registeredCard: registration.customer };
-}
-
-export async function hasCard(phone: string): Promise<boolean> {
+export async function rememberExistingCard(phone: string): Promise<boolean> {
   const normalizedPhone = normalizePhone(phone);
-  return normalizedPhone !== null && (await findCardByPhone(normalizedPhone)) !== null;
+  const card = normalizedPhone ? await findCardByPhone(normalizedPhone) : null;
+  if (!card) return false;
+  await rememberCard(card.code);
+  return true;
 }
 
 export async function signOutOfCard(): Promise<void> {
   await forgetCard();
-  redirect("/tarjeta");
+  redirect(ORDER_PAGE_PATH);
 }
 
 async function requireStaffUserId(): Promise<number> {

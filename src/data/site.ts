@@ -33,6 +33,6 @@ export const navLinks: NavLink[] = [
   { label: "Arma tu pedido!!", href: ORDER_PAGE_PATH },
   { label: "Redes", href: "/#redes" },
   { label: "Contacto", href: "/#contacto" },
-  { label: "Tarjeta", href: "/tarjeta" },
+  { label: "Mi tarjeta", href: "/tarjeta" },
   { label: "Iniciar sesión", href: "/login" },
 ];
