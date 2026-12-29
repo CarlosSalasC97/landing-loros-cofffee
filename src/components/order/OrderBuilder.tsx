@@ -43,7 +43,7 @@ export function OrderBuilder() {
   }
 
   return (
-    <Section tone="cream" className="flex-1">
+    <Section tone="cream" className="flex-1 via-cream-dark to-cream!">
       <SectionHeading
         as="h1"
         align="center"
