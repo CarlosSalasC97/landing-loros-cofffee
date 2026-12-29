@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CardHistory } from "@/components/loyalty/CardHistory";
 import { StampGrid } from "@/components/loyalty/StampGrid";
 import { Container } from "@/components/ui/Container";
 import { signOutOfCard } from "@/controllers/loyaltyController";
 import { loyaltyProgram } from "@/data/loyalty";
 import { siteConfig } from "@/data/site";
 import { formatPhone } from "@/lib/phone";
-import { findCardByCode } from "@/models/loyaltyCardModel";
+import { findCardByCode, listCardMovements } from "@/models/loyaltyCardModel";
 
 export const metadata: Metadata = {
   title: `Mi tarjeta | ${siteConfig.name}`,
@@ -28,7 +29,8 @@ export default async function LoyaltyCardPage({ params }: CardPageProps) {
   const card = await findCardByCode(codigo);
   if (!card) notFound();
 
-  const { stampsForReward, reward } = loyaltyProgram;
+  const movements = await listCardMovements(card.id);
+  const { stampsForReward, reward, purchaseRule } = loyaltyProgram;
   const hasReward = card.stamps >= stampsForReward;
   const stampsLeft = stampsForReward - card.stamps;
 
@@ -54,6 +56,8 @@ export default async function LoyaltyCardPage({ params }: CardPageProps) {
 
           <StampGrid stamps={card.stamps} />
 
+          <p className="text-center text-sm text-cream-dark/80">{purchaseRule}</p>
+
           <p
             className={
               hasReward
@@ -71,6 +75,8 @@ export default async function LoyaltyCardPage({ params }: CardPageProps) {
           <span className="text-[13px] font-bold uppercase tracking-[1px] text-muted">Muestra en caja tu número</span>
           <span className="font-heading text-3xl tracking-[2px]">{formatPhone(card.phone)}</span>
         </div>
+
+        <CardHistory movements={movements} />
 
         <form action={signOutOfCard} className="self-center">
           <button type="submit" className="text-sm font-semibold text-cream-dark/80 underline-offset-4 hover:text-orange hover:underline">

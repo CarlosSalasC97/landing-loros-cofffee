@@ -4,18 +4,18 @@ import { formatPrice } from "@/lib/format";
 import { buildOrderMessage, calculateOrderTotal } from "@/lib/order";
 import { changeItemQuantity, clearOrder } from "@/lib/orderStore";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
-import type { OrderItem } from "@/types/order";
+import type { Customer, OrderItem } from "@/types/order";
 import { primaryButtonClasses } from "./buttonStyles";
 import { OrderItemList } from "./OrderItemList";
 
 interface OrderSummaryProps {
-  customerName: string;
+  customer: Customer;
   items: OrderItem[];
   onSend: () => void;
 }
 
-export function OrderSummary({ customerName, items, onSend }: OrderSummaryProps) {
-  const orderUrl = buildWhatsAppUrl(siteConfig.whatsapp.international, buildOrderMessage(customerName, items));
+export function OrderSummary({ customer, items, onSend }: OrderSummaryProps) {
+  const orderUrl = buildWhatsAppUrl(siteConfig.whatsapp.international, buildOrderMessage(customer, items));
 
   // Se difiere para que el enlace abra WhatsApp antes de que el resumen desaparezca.
   const sendOrder = () => setTimeout(onSend);

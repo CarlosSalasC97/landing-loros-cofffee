@@ -1,4 +1,4 @@
-const BUSINESS_TIME_ZONE = "America/Costa_Rica";
+export const BUSINESS_TIME_ZONE = "America/Costa_Rica";
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const MONTH_PATTERN = /^20\d{2}-(0[1-9]|1[0-2])$/;
 

@@ -7,13 +7,13 @@ Sitio web de Loro's Coffee, cafetería de Río Claro, Puntarenas (Costa Rica). H
 | Ruta | Descripción |
 | --- | --- |
 | `/` | Página principal: presentación, catálogo, redes sociales y contacto |
-| `/arma-tu-pedido` | El cliente arma su pedido y lo envía por WhatsApp |
+| `/arma-tu-pedido` | El cliente se identifica (y crea su tarjeta si no tiene), arma su pedido y lo envía por WhatsApp |
 | `/tarjeta` | Registro de la tarjeta de lealtad digital |
-| `/tarjeta/[codigo]` | Tarjeta del cliente con sus sellos |
+| `/tarjeta/[codigo]` | Tarjeta del cliente con sus sellos y su historial |
 | `/login` | Ingreso del personal |
-| `/admin` | Panel: agregar sellos y canjear premios |
+| `/admin` | Panel: canjear premios y corregir sellos |
 | `/admin/insumos`, `/admin/productos`, `/admin/recetas` | Registro de insumos, productos y recetas |
-| `/admin/comandas` | Registro de comandas del mostrador |
+| `/admin/comandas` | Registro de comandas del mostrador; con el teléfono del cliente suman su sello |
 | `/admin/comandas/reporte` | Venta del día, créditos pendientes, exportación a Excel y cierre hacia Contabilidad (el cierre, solo `admin`) |
 | `/admin/contabilidad` | Ventas, gastos, costo de insumos, resumen mensual y exportación a CSV (solo rol `admin`) |
 | `/admin/contabilidad/operaciones` | Capital, traslados, abonos, compra, baja y venta de equipo (solo `admin`) |
@@ -95,7 +95,7 @@ Casi todo el contenido editable está en `src/data/`:
 | --- | --- |
 | `site.ts` | Nombre, WhatsApp, dirección, horario, mapa y menú de navegación |
 | `orderMenu.ts` | Productos, opciones y precios de "Arma tu pedido" y de las comandas |
-| `loyalty.ts` | Sellos necesarios, sellos de bienvenida y premio |
+| `loyalty.ts` | Sellos necesarios, compra mínima, sellos de bienvenida y premio |
 | `social.ts` | Perfiles y publicaciones de Instagram y TikTok |
 | `team.ts` | Foto y reel de la familia |
 | `accounting.ts` | Categorías de gasto y métodos de pago |

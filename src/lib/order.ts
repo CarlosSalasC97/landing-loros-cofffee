@@ -1,6 +1,7 @@
 import { orderProducts } from "@/data/orderMenu";
 import { formatPrice } from "@/lib/format";
-import type { OrderGroup, OrderItem, OrderProduct, OrderSelection } from "@/types/order";
+import { formatPhone } from "@/lib/phone";
+import type { Customer, OrderGroup, OrderItem, OrderProduct, OrderSelection } from "@/types/order";
 
 export function toggleOption(group: OrderGroup, selected: string[], label: string): string[] {
   if (selected.includes(label)) return selected.filter((item) => item !== label);
@@ -42,14 +43,15 @@ export function describeSelection({ productId, selection }: OrderItem): string[]
     .map((group) => `${group.label}: ${selection[group.id].join(", ")}`);
 }
 
-export function buildOrderMessage(customerName: string, items: OrderItem[]): string {
+export function buildOrderMessage({ name, phone }: Customer, items: OrderItem[]): string {
   const lines = items.flatMap((item) => [
     `${item.quantity} x ${findProduct(item.productId)?.label}`,
     ...describeSelection(item).map((detail) => `   • ${detail}`),
   ]);
 
   return [
-    `¡Hola Loro's Coffee! Soy ${customerName} y quiero pedir:`,
+    `¡Hola Loro's Coffee! Soy ${name} y quiero pedir:`,
+    `Mi teléfono: ${formatPhone(phone)}`,
     ...lines,
     `Total según menú: ${formatPrice(calculateOrderTotal(items))}`,
   ].join("\n");

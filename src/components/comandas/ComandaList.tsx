@@ -68,7 +68,7 @@ function ComandaItem({ comanda }: { comanda: Comanda }) {
             <ConfirmSubmitButton
               ariaLabel={`Anular comanda ${number}`}
               title={`¿Anular la comanda #${number}?`}
-              message="Dejará de sumar, pero seguirá visible."
+              message="Dejará de sumar, pero seguirá visible. Si dio un sello, también se quita."
               confirmLabel="Anular"
               className={cn(actionClasses, "text-red hover:bg-red/10 disabled:pointer-events-none disabled:opacity-60")}
             >

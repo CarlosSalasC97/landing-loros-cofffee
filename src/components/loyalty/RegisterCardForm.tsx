@@ -8,8 +8,20 @@ import { registerCard, type RegisterCardState } from "@/controllers/loyaltyContr
 
 const initialState: RegisterCardState = {};
 
-export function RegisterCardForm() {
-  const [state, formAction, isPending] = useActionState(registerCard, initialState);
+interface RegisterCardFormProps {
+  action?: (previousState: RegisterCardState, formData: FormData) => Promise<RegisterCardState>;
+  initialName?: string;
+  initialPhone?: string;
+  submitLabel?: string;
+}
+
+export function RegisterCardForm({
+  action = registerCard,
+  initialName,
+  initialPhone,
+  submitLabel = "Obtener mi tarjeta",
+}: RegisterCardFormProps) {
+  const [state, formAction, isPending] = useActionState(action, initialState);
   const hasError = Boolean(state.error);
 
   return (
@@ -20,7 +32,7 @@ export function RegisterCardForm() {
         type="text"
         autoComplete="given-name"
         placeholder="Tu nombre"
-        defaultValue={state.name}
+        defaultValue={state.name ?? initialName}
         required
         hasError={hasError}
       />
@@ -31,13 +43,13 @@ export function RegisterCardForm() {
         inputMode="numeric"
         autoComplete="tel-national"
         placeholder="Tu número de celular"
-        defaultValue={state.phone}
+        defaultValue={state.phone ?? initialPhone}
         required
         hasError={hasError}
       />
       <FormError message={state.error} />
       <SubmitButton isPending={isPending} pendingLabel="Creando tu tarjeta…" className="mt-1">
-        Obtener mi tarjeta
+        {submitLabel}
       </SubmitButton>
     </form>
   );

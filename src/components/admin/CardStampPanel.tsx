@@ -34,7 +34,7 @@ export function CardStampPanel({ card, undoableMovement }: CardStampPanelProps) 
       <form action={hasReward ? redeemCardReward : stampCard}>
         <input type="hidden" name="cardId" value={card.id} />
         <input type="hidden" name="phone" value={card.phone} />
-        <SubmitButton>{hasReward ? `Canjear ${loyaltyProgram.reward}` : "Agregar sello"}</SubmitButton>
+        <SubmitButton>{hasReward ? `Canjear ${loyaltyProgram.reward}` : "Agregar sello manual"}</SubmitButton>
       </form>
 
       {undoableMovement && <UndoStampButton card={card} movement={undoableMovement} />}

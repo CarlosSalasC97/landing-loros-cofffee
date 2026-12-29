@@ -1,6 +1,13 @@
+import { formatPrice } from "@/lib/format";
+
+const MINIMUM_PURCHASE = 1500;
+const PURCHASE_RULE = `Cada compra de ${formatPrice(MINIMUM_PURCHASE)} o más suma 1 sello.`;
+
 export const loyaltyProgram = {
   stampsForReward: 10,
   welcomeStamps: 2,
+  minimumPurchase: MINIMUM_PURCHASE,
+  purchaseRule: PURCHASE_RULE,
   reward: "malteada gratis",
   steps: [
     {
@@ -9,7 +16,7 @@ export const loyaltyProgram = {
     },
     {
       title: "Compra y suma",
-      description: "Cada compra de cualquier producto del menú suma 1 sello.",
+      description: PURCHASE_RULE,
     },
     {
       title: "Disfruta tu premio",

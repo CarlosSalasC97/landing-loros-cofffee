@@ -2,11 +2,28 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import type { PoolClient, QueryResultRow } from "pg";
 import { loyaltyProgram } from "@/data/loyalty";
+import { BUSINESS_TIME_ZONE } from "@/lib/dates";
 import { query, withTransaction } from "@/lib/db";
 
 const CARD_CODE_BYTES = 6;
+const CARD_HISTORY_LIMIT = 10;
 
 type StampMovement = "bienvenida" | "compra" | "canje";
+
+export type StampOutcome = "sumado" | "bajo-minimo" | "sin-tarjeta" | "tarjeta-llena";
+
+export interface CardMovement {
+  id: number;
+  type: StampMovement;
+  amount: number;
+  date: string;
+}
+
+interface ComandaPurchase {
+  comandaId: number;
+  phone: string;
+  total: number;
+}
 
 export interface UndoableMovement {
   id: number;
@@ -68,11 +85,53 @@ async function recordMovement(
   type: StampMovement,
   amount: number,
   staffUserId: number | null,
+  comandaId: number | null = null,
 ): Promise<void> {
   await connection.query(
-    "INSERT INTO movimientos_sellos (cliente_id, tipo, cantidad, usuario_id) VALUES ($1, $2, $3, $4)",
-    [cardId, type, amount, staffUserId],
+    "INSERT INTO movimientos_sellos (cliente_id, tipo, cantidad, usuario_id, comanda_id) VALUES ($1, $2, $3, $4, $5)",
+    [cardId, type, amount, staffUserId, comandaId],
   );
+}
+
+export async function addComandaStamp(
+  connection: PoolClient,
+  { comandaId, phone, total }: ComandaPurchase,
+  staffUserId: number,
+): Promise<StampOutcome> {
+  if (total < loyaltyProgram.minimumPurchase) return "bajo-minimo";
+
+  const { rows } = await connection.query<{ id: number }>(
+    "UPDATE clientes SET sellos = sellos + 1 WHERE telefono = $1 AND sellos < $2 RETURNING id",
+    [phone, loyaltyProgram.stampsForReward],
+  );
+  if (rows[0]) {
+    await recordMovement(connection, rows[0].id, "compra", 1, staffUserId, comandaId);
+    return "sumado";
+  }
+
+  const { rowCount } = await connection.query("SELECT 1 FROM clientes WHERE telefono = $1", [phone]);
+  return rowCount ? "tarjeta-llena" : "sin-tarjeta";
+}
+
+export async function removeComandaStamp(connection: PoolClient, comandaId: number): Promise<void> {
+  // Si el sello ya se canjeó y el saldo es 0 no hay nada que quitar, y saldo e historial deben coincidir.
+  const { rowCount } = await connection.query(
+    `UPDATE clientes SET sellos = sellos - 1
+     WHERE sellos > 0 AND id = (SELECT cliente_id FROM movimientos_sellos WHERE comanda_id = $1)`,
+    [comandaId],
+  );
+  if (rowCount === 1) {
+    await connection.query("DELETE FROM movimientos_sellos WHERE comanda_id = $1", [comandaId]);
+  }
+}
+
+export async function listCardMovements(cardId: number): Promise<CardMovement[]> {
+  const rows = await query<{ id: number; tipo: StampMovement; cantidad: number; fecha: string }>(
+    `SELECT id, tipo, cantidad, to_char(creado_en AT TIME ZONE 'UTC' AT TIME ZONE $2, 'YYYY-MM-DD') AS fecha
+     FROM movimientos_sellos WHERE cliente_id = $1 ORDER BY id DESC LIMIT $3`,
+    [cardId, BUSINESS_TIME_ZONE, CARD_HISTORY_LIMIT],
+  );
+  return rows.map((row) => ({ id: row.id, type: row.tipo, amount: row.cantidad, date: row.fecha }));
 }
 
 export async function findUndoableMovement(cardId: number): Promise<UndoableMovement | null> {

@@ -33,6 +33,11 @@ export interface OrderProduct {
 /** Opciones elegidas, por id de grupo. */
 export type OrderSelection = Record<string, string[]>;
 
+export interface Customer {
+  name: string;
+  phone: string;
+}
+
 export interface OrderItem {
   id: string;
   productId: string;

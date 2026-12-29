@@ -2,6 +2,7 @@ import "server-only";
 import type { QueryResultRow } from "pg";
 import { isDuplicateError, query, withTransaction } from "@/lib/db";
 import { consumeRecipe, returnConsumedStock, takeConsumedStock } from "@/models/consumptionModel";
+import { addComandaStamp, removeComandaStamp, type StampOutcome } from "@/models/loyaltyCardModel";
 import type { CollectedMethod, Comanda, ComandaPaymentMethod, NewComanda } from "@/types/comanda";
 
 const NUMBER_ATTEMPTS = 3;
@@ -10,6 +11,7 @@ export interface CreatedComanda {
   number: number;
   productsWithoutRecipe: string[];
   shortSupplies: string[];
+  stampOutcome: StampOutcome | null;
 }
 
 interface ComandaLineRow extends QueryResultRow {
@@ -73,7 +75,10 @@ export function listPendingCredits(): Promise<Comanda[]> {
   return listComandas("c.forma_pago = 'credito' AND c.pagada_en IS NULL AND c.anulado_en IS NULL", []);
 }
 
-async function insertComanda({ date, customer, paymentMethod, total, lines }: NewComanda, userId: number): Promise<CreatedComanda> {
+async function insertComanda(
+  { date, customer, paymentMethod, total, lines, loyaltyPhone }: NewComanda,
+  userId: number,
+): Promise<CreatedComanda> {
   return withTransaction(async (connection) => {
     const { rows: [{ numero }] } = await connection.query(
       "SELECT COALESCE(MAX(numero), 0) + 1 AS numero FROM comandas",
@@ -94,7 +99,10 @@ async function insertComanda({ date, customer, paymentMethod, total, lines }: Ne
       }
     }
     const shortSupplies = await takeConsumedStock(connection, id);
-    return { number: Number(numero), productsWithoutRecipe: [...productsWithoutRecipe], shortSupplies };
+    const stampOutcome = loyaltyPhone
+      ? await addComandaStamp(connection, { comandaId: id, phone: loyaltyPhone, total }, userId)
+      : null;
+    return { number: Number(numero), productsWithoutRecipe: [...productsWithoutRecipe], shortSupplies, stampOutcome };
   });
 }
 
@@ -124,7 +132,9 @@ export async function voidComanda(comandaId: number, userId: number): Promise<vo
       "UPDATE comandas SET anulado_en = NOW(), anulado_por = $1 WHERE id = $2 AND anulado_en IS NULL",
       [userId, comandaId],
     );
-    if (rowCount === 1) await returnConsumedStock(connection, comandaId);
+    if (rowCount !== 1) return;
+    await returnConsumedStock(connection, comandaId);
+    await removeComandaStamp(connection, comandaId);
   });
 }
 

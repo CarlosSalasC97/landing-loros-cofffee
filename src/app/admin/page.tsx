@@ -50,7 +50,10 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
       <div className="flex flex-col gap-3">
         <span className="text-[13px] font-bold uppercase tracking-[3px] text-orange">Panel administrativo</span>
         <h1 className="text-[clamp(34px,5vw,46px)]">Hola, {session.name}</h1>
-        <p className="text-lg text-muted">Busca la tarjeta del cliente por su teléfono para sellarla.</p>
+        <p className="text-lg text-muted">
+          Los sellos se suman al registrar la comanda. Busca la tarjeta por teléfono para canjear un premio o corregir
+          un sello.
+        </p>
       </div>
 
       <form method="get" className="flex flex-wrap items-end gap-3">

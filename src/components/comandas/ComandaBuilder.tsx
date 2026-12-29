@@ -17,6 +17,7 @@ import type { OrderItem, OrderSelection } from "@/types/order";
 
 export function ComandaBuilder() {
   const [customer, setCustomer] = useState("");
+  const [phone, setPhone] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("");
   const [items, setItems] = useState<OrderItem[]>([]);
   const [state, setState] = useState<ComandaState>({});
@@ -36,10 +37,11 @@ export function ComandaBuilder() {
 
   const save = () =>
     startTransition(async () => {
-      const result = await registerComanda({ customer, paymentMethod, items });
+      const result = await registerComanda({ customer, paymentMethod, items, phone });
       setState(result);
       if (!result.success) return;
       setCustomer("");
+      setPhone("");
       setPaymentMethod("");
       setItems([]);
     });
@@ -53,6 +55,14 @@ export function ComandaBuilder() {
         maxLength={CUSTOMER_NAME_MAX_LENGTH}
         value={customer}
         onChange={(event) => setCustomer(event.target.value)}
+      />
+      <TextField
+        label="Teléfono de la tarjeta (opcional)"
+        name="phone"
+        type="tel"
+        inputMode="numeric"
+        value={phone}
+        onChange={(event) => setPhone(event.target.value)}
       />
       <MenuPicker onAdd={addItem} />
       {items.length > 0 && (

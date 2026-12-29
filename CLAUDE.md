@@ -53,7 +53,7 @@ Son independientes; cambiar uno no actualiza los otros:
 
 ### Arma tu pedido
 
-Funciona completo en el cliente: el carrito vive en `sessionStorage` (`src/lib/orderStore.ts`, con `useSyncExternalStore`), los precios se calculan en `src/lib/order.ts` y el pedido se envía como mensaje de WhatsApp. No se guarda en la base de datos.
+Primero pide nombre y teléfono y revisa si hay tarjeta (`hasCard`, que solo devuelve sí o no); sin tarjeta, el cliente la registra ahí mismo antes de ver el menú. Si la base falla, sigue al menú: una falla nunca frena un pedido. Lo demás funciona en el cliente: el carrito vive en `sessionStorage` (`src/lib/orderStore.ts`, con `useSyncExternalStore`), los precios se calculan en `src/lib/order.ts` y el pedido se envía como mensaje de WhatsApp. No se guarda en la base de datos.
 
 Las comandas del panel reutilizan `MenuPicker` y `OrderItemList`, pero guardan el carrito en estado local para no mezclarlo con el pedido público.
 
@@ -66,7 +66,7 @@ Las comandas del panel reutilizan `MenuPicker` y `OrderItemList`, pero guardan e
 
 - **Comandas**: se guardan con los precios de `orderMenu.ts`, recalculados en el servidor; se anulan, no se borran. El cierre del día crea en Contabilidad las ventas cobradas (un crédito cuenta el día en que se paga), y un día cerrado ya no admite cambios. El consecutivo es `MAX(numero) + 1` con llave única, porque las secuencias dejan saltos.
 - **Consumo de insumos**: guardar una comanda descuenta de `insumos.existencia` la receta de cada producto y la anota en `consumos_insumos` con el costo del momento; anularla devuelve lo anotado. La existencia puede quedar negativa: nunca frena una venta. `src/data/menuRecipes.ts` liga el menú con los nombres de la tabla `productos`; los extras y las opciones de crepas y waffles (`Crepa: …`, `Waffle: …`, `Topping: …`) tienen su propia receta, que se suma a la del producto.
-- **Lealtad**: `clientes.sellos` guarda el saldo y `movimientos_sellos` el historial; todo cambio actualiza ambos en la misma transacción. El límite de sellos se comprueba en el `WHERE` del `UPDATE`, para que dos clics simultáneos no lo superen.
+- **Lealtad**: `clientes.sellos` guarda el saldo y `movimientos_sellos` el historial; todo cambio actualiza ambos en la misma transacción. El sello se suma al guardar una comanda con teléfono y total desde `minimumPurchase` (`src/data/loyalty.ts`), uno por comanda (`movimientos_sellos.comanda_id`, única), y se quita al anularla, salvo que el saldo ya sea 0 porque se canjeó. El botón manual del panel es para correcciones. El límite de sellos se comprueba en el `WHERE` del `UPDATE`, para que dos clics simultáneos no lo superen.
 - **Contabilidad**: los movimientos nunca se editan ni se borran, se anulan (`anulado_en`, `anulado_por`), y los totales excluyen los anulados. Solo puede haber un registro vigente de ventas por día.
 - **Cierre de meses**: un mes anterior al actual se puede cerrar y reabrir desde Contabilidad (`meses_cerrados`). Cerrado no admite registros ni anulaciones: al registrar se valida con `findDateError` (`src/lib/accountingDates.ts`) y al anular con `inOpenMonth` en el `UPDATE`.
 - **Inventario**: comprar insumos (gasto de categoría `insumos`) no resta ganancia; suma al inventario en colones y, si se detallan, a `insumos.existencia`. La ganancia del mes es ventas − gastos operativos − costo de insumos, que se registra una vez por mes en `costos_insumos`.

@@ -181,6 +181,9 @@ CREATE TABLE meses_cerrados (
   creado_en TIMESTAMP(0) NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Va aparte porque `comandas` se crea después de `movimientos_sellos`.
+ALTER TABLE movimientos_sellos ADD COLUMN comanda_id INTEGER UNIQUE REFERENCES comandas (id);
+
 CREATE INDEX idx_movimientos_cliente ON movimientos_sellos (cliente_id);
 CREATE INDEX idx_contables_fecha ON movimientos_contables (fecha);
 CREATE INDEX idx_compras_movimiento ON compras_insumos (movimiento_id);

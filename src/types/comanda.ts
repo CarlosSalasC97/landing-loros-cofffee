@@ -22,9 +22,10 @@ export interface NewComanda {
   paymentMethod: ComandaPaymentMethod;
   total: number;
   lines: NewComandaLine[];
+  loyaltyPhone: string | null;
 }
 
-export interface Comanda extends Omit<NewComanda, "lines"> {
+export interface Comanda extends Omit<NewComanda, "lines" | "loyaltyPhone"> {
   lines: ComandaLine[];
   id: number;
   number: number;
@@ -37,4 +38,5 @@ export interface ComandaInput {
   customer: string;
   paymentMethod: string;
   items: OrderItem[];
+  phone: string;
 }
