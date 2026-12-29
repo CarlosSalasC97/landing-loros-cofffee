@@ -9,6 +9,8 @@ export const CASH = "efectivo";
 export const BANK = "banco";
 export const SUPPLY_INVENTORY = "inventario_insumos";
 export const PAYABLES = "cuentas_por_pagar";
+export const NOTES_PAYABLE = "documentos_por_pagar";
+export const TAXES_PAYABLE = "impuestos_por_pagar";
 export const RETAINED_EARNINGS = "utilidades_acumuladas";
 export const SALES_INCOME = "ingresos_ventas";
 export const PROFIT_AND_LOSS_LABEL = "Ganancias y pérdidas";
@@ -32,8 +34,8 @@ export const accounts: Account[] = [
   { code: "cuentas_por_cobrar", label: "Cuentas por cobrar", nature: "activo" },
   { code: SUPPLY_INVENTORY, label: "Inventario de cafetería", nature: "activo" },
   { code: FIXED_ASSETS, label: "Activos fijos", nature: "activo" },
-  { code: "documentos_por_pagar", label: "Documentos por pagar", nature: "pasivo" },
-  { code: "impuestos_por_pagar", label: "Impuestos por pagar", nature: "pasivo" },
+  { code: NOTES_PAYABLE, label: "Documentos por pagar", nature: "pasivo" },
+  { code: TAXES_PAYABLE, label: "Impuestos por pagar", nature: "pasivo" },
   { code: PAYABLES, label: "Cuentas por pagar", nature: "pasivo" },
   { code: CASH_CAPITAL, label: "Aporte de capital monetario", nature: "patrimonio" },
   { code: IN_KIND_CAPITAL, label: "Aporte de capital en especies", nature: "patrimonio" },

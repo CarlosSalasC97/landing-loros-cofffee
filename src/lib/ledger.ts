@@ -12,6 +12,7 @@ import {
   SALES_INCOME,
   SUPPLY_INVENTORY,
 } from "@/data/ledger";
+import { liabilityTypes } from "@/data/liabilities";
 import { getMonthEnd } from "@/lib/dates";
 import type { AccountingEntry, LabeledTotal, PaymentMethod } from "@/types/accounting";
 import type {
@@ -21,6 +22,7 @@ import type {
   JournalEntry,
   JournalLine,
   LedgerAccount,
+  Liability,
   MonthlyReport,
   MonthlySupplyCost,
   Posting,
@@ -42,6 +44,7 @@ export interface LedgerSources {
   entries: AccountingEntry[];
   supplyCosts: MonthlySupplyCost[];
   operations: BalanceOperation[];
+  liabilities?: Liability[];
 }
 
 export function sumMoney(amounts: number[]): number {
@@ -73,7 +76,34 @@ function toEntryPosting(entry: AccountingEntry): Posting {
   return { ...base, debit, credit: moneyAccount };
 }
 
-export function buildPostings({ entries, supplyCosts, operations }: LedgerSources): Posting[] {
+function getLiabilityDebit({ origin, destination, category }: Liability): string {
+  if (origin === "dinero") return destination!;
+  return origin === "gasto" ? getExpenseAccount(category!) : RETAINED_EARNINGS;
+}
+
+function toLiabilityPostings(liability: Liability): Posting[] {
+  const type = liabilityTypes.find(({ value }) => value === liability.type)!;
+  const { date, amount, creditor, note } = liability;
+  const registration = {
+    date,
+    amount,
+    debit: getLiabilityDebit(liability),
+    credit: type.account,
+    description: describe(type.label, creditor, note),
+  };
+  const payments = liability.payments
+    .filter(({ isVoided }) => !isVoided)
+    .map((payment) => ({
+      date: payment.date,
+      amount: payment.amount,
+      debit: type.account,
+      credit: payment.method,
+      description: describe(`Abono a ${type.label.toLowerCase()}`, creditor),
+    }));
+  return [registration, ...payments];
+}
+
+export function buildPostings({ entries, supplyCosts, operations, liabilities = [] }: LedgerSources): Posting[] {
   const operationPostings = operations
     .filter(({ isVoided }) => !isVoided)
     .flatMap(({ date, operation, amount, note }) => {
@@ -87,9 +117,12 @@ export function buildPostings({ entries, supplyCosts, operations }: LedgerSource
     credit: SUPPLY_INVENTORY,
     description: SUPPLY_COST_LABEL,
   }));
-  return [...operationPostings, ...entries.filter(({ isVoided }) => !isVoided).map(toEntryPosting), ...costPostings].sort(
-    (first, second) => first.date.localeCompare(second.date),
-  );
+  return [
+    ...operationPostings,
+    ...entries.filter(({ isVoided }) => !isVoided).map(toEntryPosting),
+    ...costPostings,
+    ...liabilities.filter(({ isVoided }) => !isVoided).flatMap(toLiabilityPostings),
+  ].sort((first, second) => first.date.localeCompare(second.date));
 }
 
 function getNetBalance(account: Account, postings: Posting[]): number {
@@ -112,8 +145,9 @@ function getProfit(postings: Posting[]): number {
 
 function getOpeningBalance(account: Account, previous: Posting[]): number {
   if (isTemporary(account)) return 0;
-  // Los cierres no se guardan como asientos: las utilidades son el resultado de todos los meses anteriores.
-  return account.code === RETAINED_EARNINGS ? getProfit(previous) : getNetBalance(account, previous);
+  const balance = getNetBalance(account, previous);
+  // Los cierres no se guardan como asientos: a lo anotado en utilidades se suma el resultado de los meses anteriores.
+  return account.code === RETAINED_EARNINGS ? sumMoney([balance, getProfit(previous)]) : balance;
 }
 
 function toLedgerAccount(account: Account, previous: Posting[], current: Posting[]): LedgerAccount {

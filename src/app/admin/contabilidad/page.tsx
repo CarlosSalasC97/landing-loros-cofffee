@@ -8,13 +8,16 @@ import { SupplyCostStatus } from "@/components/accounting/SupplyCostStatus";
 import { AdminPageShell } from "@/components/admin/AdminPageShell";
 import { ACCOUNTING_PATH, entryTypeLabels, expenseCategories, expensePaymentMethods } from "@/data/accounting";
 import { OPERATIONS_PATH, REPORTS_PATH } from "@/data/ledger";
+import { LIABILITIES_PATH } from "@/data/liabilities";
 import { siteConfig } from "@/data/site";
 import { filterEntries, summarizeMonth } from "@/lib/accounting";
 import { requireAdmin } from "@/lib/adminAccess";
 import { resolveMonth } from "@/lib/dates";
+import { getLiabilityExpenses } from "@/lib/liabilities";
 import { listEntriesByMonth } from "@/models/accountingModel";
 import { listOperations } from "@/models/balanceModel";
 import { findSupplyCost, getInventoryValue } from "@/models/inventoryModel";
+import { listLiabilities } from "@/models/liabilityModel";
 
 export const metadata: Metadata = {
   title: `Contabilidad | ${siteConfig.name}`,
@@ -44,11 +47,12 @@ export default async function AccountingPage({ searchParams }: AccountingPagePro
     category: pickAllowed(categoria, expenseCategories.map(({ value }) => value)),
     paymentMethod: pickAllowed(metodo, expensePaymentMethods.map(({ value }) => value)),
   };
-  const [entries, operations, supplyCost, inventory] = await Promise.all([
+  const [entries, operations, supplyCost, inventory, liabilities] = await Promise.all([
     listEntriesByMonth(month),
     listOperations(),
     findSupplyCost(month),
     getInventoryValue(month),
+    listLiabilities(),
   ]);
 
   const monthOperations = operations.filter(({ date }) => date.startsWith(month));
@@ -64,6 +68,9 @@ export default async function AccountingPage({ searchParams }: AccountingPagePro
         </Link>
         <Link href={OPERATIONS_PATH} className={`${actionLinkClasses} border-brown text-brown hover:bg-cream-dark`}>
           Capital, traslados y abonos
+        </Link>
+        <Link href={LIABILITIES_PATH} className={`${actionLinkClasses} border-brown text-brown hover:bg-cream-dark`}>
+          Pasivos
         </Link>
         <Link
           href={`${REPORTS_PATH}?mes=${month}`}
@@ -82,7 +89,15 @@ export default async function AccountingPage({ searchParams }: AccountingPagePro
       <MonthNav month={month} buildHref={(target) => `${ACCOUNTING_PATH}?mes=${target}`} />
 
       <SupplyCostStatus month={month} cost={supplyCost} />
-      <MonthSummaryPanel summary={summarizeMonth(entries, monthOperations, supplyCost?.amount ?? 0, inventory)} />
+      <MonthSummaryPanel
+        summary={summarizeMonth(
+          entries,
+          monthOperations,
+          supplyCost?.amount ?? 0,
+          inventory,
+          getLiabilityExpenses(liabilities, month),
+        )}
+      />
 
       <section className="flex flex-col gap-4">
         <h2 className="text-[28px]">Movimientos</h2>

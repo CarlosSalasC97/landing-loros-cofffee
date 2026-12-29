@@ -29,6 +29,45 @@ export interface Debt {
   pending: number;
 }
 
+export type LiabilityType = "prestamo" | "impuesto" | "cuenta";
+
+export type LiabilityOrigin = "dinero" | "gasto" | "anterior";
+
+export type MoneyAccount = "efectivo" | "banco";
+
+export interface LiabilityPayment {
+  id: number;
+  date: string;
+  method: MoneyAccount;
+  amount: number;
+  isVoided: boolean;
+}
+
+export interface Liability {
+  id: number;
+  date: string;
+  type: LiabilityType;
+  origin: LiabilityOrigin;
+  creditor: string;
+  amount: number;
+  /** Solo cuando entró dinero. */
+  destination: MoneyAccount | null;
+  /** Solo cuando es un gasto sin pagar. */
+  category: string | null;
+  note: string | null;
+  isVoided: boolean;
+  payments: LiabilityPayment[];
+}
+
+export type NewLiability = Omit<Liability, "id" | "isVoided" | "payments">;
+
+export interface NewLiabilityPayment {
+  liabilityId: number;
+  date: string;
+  method: MoneyAccount;
+  amount: number;
+}
+
 export interface MonthlySupplyCost {
   month: string;
   amount: number;

@@ -33,6 +33,7 @@ export const expenseCategories: SelectOption[] = [
   { value: "papeleria", label: "Papelería" },
   { value: "alquiler", label: "Alquiler" },
   { value: "fletes", label: "Fletes" },
+  { value: "impuestos", label: "Impuestos" },
 ];
 
 export const entryTypeLabels: Record<EntryType, string> = {

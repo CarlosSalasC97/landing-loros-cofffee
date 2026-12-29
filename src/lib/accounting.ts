@@ -45,6 +45,7 @@ export function summarizeMonth(
   operations: BalanceOperation[],
   supplyCost: number,
   inventory: number,
+  liabilityExpenses: Array<{ category: string; amount: number }> = [],
 ): MonthSummary {
   const activeOperations = operations.filter((operation) => !operation.isVoided);
   const equipmentSales = sumAmounts(
@@ -59,7 +60,10 @@ export function summarizeMonth(
   const supplyPurchases = expenses.filter((entry) => entry.category === SUPPLIES_CATEGORY);
   const incomeTotal = Math.round((sumAmounts(incomes) + equipmentSales) * 100) / 100;
   // De los insumos solo se descuenta lo consumido, que llega en supplyCost.
-  const operatingExpenses = expenses.filter((entry) => !assetCategories.includes(entry.category));
+  const operatingExpenses = [
+    ...expenses.filter((entry) => !assetCategories.includes(entry.category)),
+    ...liabilityExpenses,
+  ];
   const expensesTotal = Math.round((sumAmounts(operatingExpenses) + supplyCost + equipmentDisposals) * 100) / 100;
 
   return {

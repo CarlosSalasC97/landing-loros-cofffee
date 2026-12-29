@@ -10,10 +10,17 @@ import {
   SALES_CATEGORY,
   SUPPLIES_CATEGORY,
 } from "@/data/accounting";
+import {
+  INVALID_DATE_MESSAGE,
+  INVALID_POSITIVE_AMOUNT_MESSAGE,
+  isAllowedDate,
+  parseAmount,
+  readRecordId,
+} from "@/lib/accountingFields";
 import { requireAdmin } from "@/lib/adminAccess";
-import { getToday, isValidDate, isValidMonth } from "@/lib/dates";
+import { getToday, isValidMonth } from "@/lib/dates";
 import { formatAmount } from "@/lib/format";
-import { AMOUNT_PATTERN, readField, readValues } from "@/lib/formData";
+import { readValues } from "@/lib/formData";
 import { parseSupplyLines, supplyLineFields } from "@/lib/supplyLines";
 import {
   DISPOSAL_OPERATION,
@@ -34,25 +41,10 @@ export interface AccountingFormState {
   values?: Record<string, string>;
 }
 
-const INVALID_DATE_MESSAGE = "Elige una fecha válida que no sea futura.";
 const INVALID_AMOUNT_MESSAGE = "Escribe montos válidos, sin negativos y con máximo dos decimales.";
-function isAllowedDate(date: string): boolean {
-  return isValidDate(date) && date <= getToday();
-}
-
-function parseAmount(value: string): number | null {
-  if (!AMOUNT_PATTERN.test(value)) return null;
-  const amount = Number(value);
-  return amount <= accountingLimits.amountMax ? amount : null;
-}
 
 function revalidateAccounting(): void {
   revalidatePath(ACCOUNTING_PATH, "layout");
-}
-
-function readRecordId(formData: FormData): number | null {
-  const id = Number(readField(formData, "entryId"));
-  return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
 async function saveEntries(
@@ -126,7 +118,7 @@ export async function registerExpense(
 
   if (!isAllowedDate(values.date)) return { error: INVALID_DATE_MESSAGE, values };
   if (!category) return { error: "Elige una categoría.", values };
-  if (!amount) return { error: "Escribe un monto mayor que cero, con máximo dos decimales.", values };
+  if (!amount) return { error: INVALID_POSITIVE_AMOUNT_MESSAGE, values };
   if (!method) return { error: "Elige un método de pago.", values };
   if (
     values.supplier.length > accountingLimits.supplierMaxLength ||
@@ -172,7 +164,7 @@ export async function registerSupplyCost(
   if (!isValidMonth(values.month) || values.month > getToday().slice(0, 7)) {
     return { error: "Elige un mes que no sea futuro.", values };
   }
-  if (!amount) return { error: "Escribe un monto mayor que cero, con máximo dos decimales.", values };
+  if (!amount) return { error: INVALID_POSITIVE_AMOUNT_MESSAGE, values };
 
   try {
     if (await hasActiveSupplyCost(values.month)) {
@@ -203,7 +195,7 @@ async function registerPurchase(
   const amount = parseAmount(values.amount);
 
   if (!isAllowedDate(values.date)) return { error: INVALID_DATE_MESSAGE, values };
-  if (!amount) return { error: "Escribe un monto mayor que cero, con máximo dos decimales.", values };
+  if (!amount) return { error: INVALID_POSITIVE_AMOUNT_MESSAGE, values };
   if (values.supplier.length > accountingLimits.supplierMaxLength || values.note.length > accountingLimits.noteMaxLength) {
     return { error: "Acorta el proveedor o la nota.", values };
   }
@@ -245,7 +237,7 @@ export async function registerOperation(
     return { error: "Elige la cuenta que vas a abonar.", values };
   }
   if (!isAllowedDate(values.date)) return { error: INVALID_DATE_MESSAGE, values };
-  if (!amount) return { error: "Escribe un monto mayor que cero, con máximo dos decimales.", values };
+  if (!amount) return { error: INVALID_POSITIVE_AMOUNT_MESSAGE, values };
   if (values.note.length > accountingLimits.noteMaxLength) return { error: "La nota es demasiado larga.", values };
 
   const isDisposal = type.value === DISPOSAL_OPERATION;
