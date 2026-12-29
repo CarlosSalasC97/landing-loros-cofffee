@@ -1,6 +1,5 @@
 import { VoidEntryButton } from "@/components/accounting/VoidEntryButton";
 import { voidLiabilityPaymentRecord, voidLiabilityRecord } from "@/controllers/liabilityController";
-import { getCategoryLabel } from "@/data/accounting";
 import { liabilityOrigins, liabilityTypes, moneyAccounts } from "@/data/liabilities";
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/dates";
@@ -30,13 +29,13 @@ function PaymentItem({ id, date, method, amount, isVoided }: LiabilityPayment) {
 }
 
 function LiabilityItem({ liability }: { liability: Liability }) {
-  const { id, date, type, origin, creditor, amount, category, note, isVoided, payments } = liability;
+  const { id, date, type, origin, creditor, amount, categoryLabel, note, isVoided, payments } = liability;
   const pending = getPendingAmount(liability);
   const formattedAmount = formatAmount(amount);
   const details = [
     findLabel(liabilityTypes, type),
     findLabel(liabilityOrigins, origin),
-    category && getCategoryLabel(category),
+    categoryLabel,
     formatDate(date),
     note,
   ];

@@ -47,6 +47,7 @@ export const accountingLimits = {
   supplierMaxLength: 100,
   receiptMaxLength: 50,
   noteMaxLength: 255,
+  categoryNameMaxLength: 30,
   purchaseLinesMax: 15,
 };
 

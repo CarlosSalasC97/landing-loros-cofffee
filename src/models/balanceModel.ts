@@ -1,5 +1,6 @@
 import "server-only";
 import type { PoolClient, QueryResultRow } from "pg";
+import { getCategoryLabel } from "@/data/accounting";
 import { query, withTransaction } from "@/lib/db";
 import type { BalanceOperation, Debt, NewBalanceOperation } from "@/types/ledger";
 
@@ -17,6 +18,7 @@ interface DebtRow extends QueryResultRow {
   id: number;
   fecha: string;
   categoria: string;
+  categoria_nombre: string | null;
   proveedor: string | null;
   monto: string;
   pendiente: string;
@@ -42,12 +44,13 @@ export async function listOperations(): Promise<BalanceOperation[]> {
 
 export async function listOpenDebts(): Promise<Debt[]> {
   const rows = await query<DebtRow>(
-    `SELECT d.id, to_char(d.fecha, 'YYYY-MM-DD') AS fecha, d.categoria, d.proveedor, d.monto,
+    `SELECT d.id, to_char(d.fecha, 'YYYY-MM-DD') AS fecha, d.categoria, g.nombre AS categoria_nombre, d.proveedor, d.monto,
             d.monto - COALESCE(SUM(o.monto), 0) AS pendiente
      FROM movimientos_contables d
+     LEFT JOIN categorias_gasto g ON g.codigo = d.categoria
      LEFT JOIN operaciones_balance o ON o.deuda_id = d.id AND o.anulado_en IS NULL
      WHERE d.metodo_pago = 'credito' AND d.anulado_en IS NULL
-     GROUP BY d.id, d.fecha, d.categoria, d.proveedor, d.monto
+     GROUP BY d.id, d.fecha, d.categoria, g.nombre, d.proveedor, d.monto
      HAVING d.monto - COALESCE(SUM(o.monto), 0) > 0
      ORDER BY d.fecha, d.id`,
   );
@@ -55,6 +58,7 @@ export async function listOpenDebts(): Promise<Debt[]> {
     id: row.id,
     date: row.fecha,
     category: row.categoria,
+    categoryLabel: row.categoria_nombre ?? getCategoryLabel(row.categoria),
     supplier: row.proveedor,
     amount: Number(row.monto),
     pending: Number(row.pendiente),

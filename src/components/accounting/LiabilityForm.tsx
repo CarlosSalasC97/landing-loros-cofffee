@@ -3,17 +3,17 @@
 import { useActionState, useState } from "react";
 import { FormError } from "@/components/ui/FormError";
 import { FormSuccess } from "@/components/ui/FormSuccess";
-import { SelectField } from "@/components/ui/SelectField";
+import { SelectField, type SelectOption } from "@/components/ui/SelectField";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { TextField } from "@/components/ui/TextField";
 import type { AccountingFormState } from "@/controllers/accountingController";
 import { registerLiability } from "@/controllers/liabilityController";
 import { accountingLimits } from "@/data/accounting";
-import { liabilityExpenseCategories, liabilityOrigins, liabilityTypes, moneyAccounts } from "@/data/liabilities";
+import { liabilityOrigins, liabilityTypes, moneyAccounts } from "@/data/liabilities";
 
 const initialState: AccountingFormState = {};
 
-export function LiabilityForm({ today }: { today: string }) {
+export function LiabilityForm({ today, categories }: { today: string; categories: SelectOption[] }) {
   const [state, formAction, isPending] = useActionState(registerLiability, initialState);
   const hasError = Boolean(state.error);
   // La elección solo vale para el envío actual: tras enviar manda lo que devuelve el servidor.
@@ -61,7 +61,7 @@ export function LiabilityForm({ today }: { today: string }) {
             key={`category-${state.values?.category}`}
             label="Categoría del gasto"
             name="category"
-            options={liabilityExpenseCategories}
+            options={categories}
             placeholder="Elige una categoría"
             defaultValue={state.values?.category ?? ""}
             required

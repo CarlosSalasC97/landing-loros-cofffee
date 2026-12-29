@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import type { AccountingFormState } from "@/controllers/accountingController";
 import { ACCOUNTING_PATH, accountingLimits } from "@/data/accounting";
-import { liabilityExpenseCategories, liabilityOrigins, liabilityTypes, moneyAccounts } from "@/data/liabilities";
+import { liabilityOrigins, liabilityTypes, moneyAccounts, withoutSupplies } from "@/data/liabilities";
 import {
   INVALID_DATE_MESSAGE,
   INVALID_POSITIVE_AMOUNT_MESSAGE,
@@ -14,6 +14,7 @@ import {
 import { requireAdmin } from "@/lib/adminAccess";
 import { formatAmount } from "@/lib/format";
 import { readValues } from "@/lib/formData";
+import { listExpenseCategories } from "@/models/categoryModel";
 import {
   createLiability,
   createLiabilityPayment,
@@ -46,7 +47,10 @@ export async function registerLiability(
 
   const destination = origin === "dinero" ? moneyAccounts.find(({ value }) => value === values.destination)?.value : null;
   if (destination === undefined) return { error: "Elige a dónde entró el dinero.", values };
-  const category = origin === "gasto" ? liabilityExpenseCategories.find(({ value }) => value === values.category)?.value : null;
+  const category =
+    origin === "gasto"
+      ? withoutSupplies(await listExpenseCategories()).find(({ value }) => value === values.category)?.value
+      : null;
   if (category === undefined) return { error: "Elige la categoría del gasto.", values };
 
   try {

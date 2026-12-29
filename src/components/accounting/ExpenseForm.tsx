@@ -4,16 +4,22 @@ import { useActionState, useState } from "react";
 import { PurchaseLines } from "@/components/accounting/PurchaseLines";
 import { FormError } from "@/components/ui/FormError";
 import { FormSuccess } from "@/components/ui/FormSuccess";
-import { SelectField } from "@/components/ui/SelectField";
+import { SelectField, type SelectOption } from "@/components/ui/SelectField";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { TextField } from "@/components/ui/TextField";
 import { registerExpense, type AccountingFormState } from "@/controllers/accountingController";
-import { accountingLimits, expenseCategories, expensePaymentMethods, SUPPLIES_CATEGORY } from "@/data/accounting";
+import { accountingLimits, expensePaymentMethods, SUPPLIES_CATEGORY } from "@/data/accounting";
 import type { SupplySummary } from "@/models/supplyModel";
 
 const initialState: AccountingFormState = {};
 
-export function ExpenseForm({ today, supplies }: { today: string; supplies: SupplySummary[] }) {
+interface ExpenseFormProps {
+  today: string;
+  supplies: SupplySummary[];
+  categories: SelectOption[];
+}
+
+export function ExpenseForm({ today, supplies, categories }: ExpenseFormProps) {
   const [state, formAction, isPending] = useActionState(registerExpense, initialState);
   const hasError = Boolean(state.error);
   // La elección solo vale para el envío actual: tras enviar manda lo que devuelve el servidor.
@@ -50,7 +56,7 @@ export function ExpenseForm({ today, supplies }: { today: string; supplies: Supp
           key={`category-${state.values?.category}`}
           label="Categoría"
           name="category"
-          options={expenseCategories}
+          options={categories}
           placeholder="Elige una categoría"
           defaultValue={state.values?.category ?? ""}
           onChange={(event) => setPicked({ state, category: event.target.value })}

@@ -1,5 +1,6 @@
 import "server-only";
 import type { QueryResultRow } from "pg";
+import { getCategoryLabel } from "@/data/accounting";
 import { query, withTransaction } from "@/lib/db";
 import { lockEntryWithoutPayments } from "@/models/balanceModel";
 import { addPurchasedSupplies, removePurchasedSupplies } from "@/models/inventoryModel";
@@ -13,6 +14,7 @@ interface EntryRow extends QueryResultRow {
   fecha: string;
   tipo: EntryType;
   categoria: string;
+  categoria_nombre: string | null;
   metodo_pago: PaymentMethod;
   monto: string;
   proveedor: string | null;
@@ -30,6 +32,7 @@ function toEntry(row: EntryRow): AccountingEntry {
     date: row.fecha,
     type: row.tipo,
     category: row.categoria,
+    categoryLabel: row.categoria_nombre ?? getCategoryLabel(row.categoria),
     paymentMethod: row.metodo_pago,
     amount: Number(row.monto),
     supplier: row.proveedor,
@@ -44,7 +47,7 @@ function toEntry(row: EntryRow): AccountingEntry {
 
 async function listEntriesBetween(start: string, end: string): Promise<AccountingEntry[]> {
   const rows = await query<EntryRow>(
-    `SELECT m.id, to_char(m.fecha, 'YYYY-MM-DD') AS fecha, m.tipo, m.categoria, m.metodo_pago, m.monto,
+    `SELECT m.id, to_char(m.fecha, 'YYYY-MM-DD') AS fecha, m.tipo, m.categoria, g.nombre AS categoria_nombre, m.metodo_pago, m.monto,
             m.proveedor, m.comprobante, m.nota, COALESCE(u.nombre, u.nombre_usuario) AS registrado_por,
             m.anulado_en IS NOT NULL AS anulado,
             (SELECT string_agg(concat(i.nombre, ' ', regexp_replace(c.cantidad::text, '\\.00$', ''), ' ', i.unidad), ', ' ORDER BY c.id)
@@ -53,6 +56,7 @@ async function listEntriesBetween(start: string, end: string): Promise<Accountin
             EXISTS (SELECT 1 FROM operaciones_balance o WHERE o.deuda_id = m.id AND o.anulado_en IS NULL) AS con_abonos
      FROM movimientos_contables m
      JOIN usuarios u ON u.id = m.usuario_id
+     LEFT JOIN categorias_gasto g ON g.codigo = m.categoria
      WHERE m.fecha >= $1 AND m.fecha < $2
      ORDER BY m.fecha DESC, m.id DESC`,
     [start, end],

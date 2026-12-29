@@ -6,7 +6,7 @@ import { MonthNav } from "@/components/accounting/MonthNav";
 import { MonthSummaryPanel } from "@/components/accounting/MonthSummaryPanel";
 import { SupplyCostStatus } from "@/components/accounting/SupplyCostStatus";
 import { AdminPageShell } from "@/components/admin/AdminPageShell";
-import { ACCOUNTING_PATH, entryTypeLabels, expenseCategories, expensePaymentMethods } from "@/data/accounting";
+import { ACCOUNTING_PATH, entryTypeLabels, expensePaymentMethods } from "@/data/accounting";
 import { OPERATIONS_PATH, REPORTS_PATH } from "@/data/ledger";
 import { LIABILITIES_PATH } from "@/data/liabilities";
 import { siteConfig } from "@/data/site";
@@ -16,6 +16,7 @@ import { resolveMonth } from "@/lib/dates";
 import { getLiabilityExpenses } from "@/lib/liabilities";
 import { listEntriesByMonth } from "@/models/accountingModel";
 import { listOperations } from "@/models/balanceModel";
+import { listExpenseCategories } from "@/models/categoryModel";
 import { findSupplyCost, getInventoryValue } from "@/models/inventoryModel";
 import { listLiabilities } from "@/models/liabilityModel";
 
@@ -42,9 +43,10 @@ export default async function AccountingPage({ searchParams }: AccountingPagePro
 
   const { mes, tipo, categoria, metodo } = await searchParams;
   const month = resolveMonth(typeof mes === "string" ? mes : undefined);
+  const categories = await listExpenseCategories();
   const filters = {
     type: pickAllowed(tipo, Object.keys(entryTypeLabels)),
-    category: pickAllowed(categoria, expenseCategories.map(({ value }) => value)),
+    category: pickAllowed(categoria, categories.map(({ value }) => value)),
     paymentMethod: pickAllowed(metodo, expensePaymentMethods.map(({ value }) => value)),
   };
   const [entries, operations, supplyCost, inventory, liabilities] = await Promise.all([
@@ -96,12 +98,13 @@ export default async function AccountingPage({ searchParams }: AccountingPagePro
           supplyCost?.amount ?? 0,
           inventory,
           getLiabilityExpenses(liabilities, month),
+          categories,
         )}
       />
 
       <section className="flex flex-col gap-4">
         <h2 className="text-[28px]">Movimientos</h2>
-        <EntryFilters key={`${month}-${Object.values(filters).join("-")}`} month={month} filters={filters} />
+        <EntryFilters key={`${month}-${Object.values(filters).join("-")}`} month={month} filters={filters} categories={categories} />
         <EntryList entries={filterEntries(entries, filters)} />
       </section>
     </AdminPageShell>

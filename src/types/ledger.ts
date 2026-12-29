@@ -24,6 +24,7 @@ export interface Debt {
   id: number;
   date: string;
   category: string;
+  categoryLabel: string;
   supplier: string | null;
   amount: number;
   pending: number;
@@ -54,12 +55,13 @@ export interface Liability {
   destination: MoneyAccount | null;
   /** Solo cuando es un gasto sin pagar. */
   category: string | null;
+  categoryLabel: string | null;
   note: string | null;
   isVoided: boolean;
   payments: LiabilityPayment[];
 }
 
-export type NewLiability = Omit<Liability, "id" | "isVoided" | "payments">;
+export type NewLiability = Omit<Liability, "id" | "categoryLabel" | "isVoided" | "payments">;
 
 export interface NewLiabilityPayment {
   liabilityId: number;

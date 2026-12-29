@@ -1,5 +1,5 @@
 import { VoidEntryButton } from "@/components/accounting/VoidEntryButton";
-import { getCategoryLabel, getMethodLabel } from "@/data/accounting";
+import { getMethodLabel } from "@/data/accounting";
 import { cn } from "@/lib/cn";
 import { formatDay } from "@/lib/dates";
 import { formatAmount } from "@/lib/format";
@@ -13,7 +13,7 @@ function describeDetails({ supplier, supplies, receipt, note, recordedBy }: Acco
 
 function EntryItem({ entry }: { entry: AccountingEntry }) {
   const isExpense = entry.type === "gasto";
-  const category = getCategoryLabel(entry.category);
+  const category = entry.categoryLabel;
   const amount = formatAmount(entry.amount);
 
   return (

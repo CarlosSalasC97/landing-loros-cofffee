@@ -1,4 +1,5 @@
-import { ACCOUNTING_PATH, expenseCategories, SUPPLIES_CATEGORY } from "@/data/accounting";
+import type { SelectOption } from "@/components/ui/SelectField";
+import { ACCOUNTING_PATH, SUPPLIES_CATEGORY } from "@/data/accounting";
 import { BANK, CASH, NOTES_PAYABLE, PAYABLES, TAXES_PAYABLE } from "@/data/ledger";
 import type { LiabilityOrigin, LiabilityType, MoneyAccount } from "@/types/ledger";
 
@@ -22,4 +23,6 @@ export const moneyAccounts: Array<{ value: MoneyAccount; label: string }> = [
 ];
 
 // Los insumos son un activo que entra por inventario, no un gasto que se pueda deber aquí.
-export const liabilityExpenseCategories = expenseCategories.filter(({ value }) => value !== SUPPLIES_CATEGORY);
+export function withoutSupplies(categories: SelectOption[]): SelectOption[] {
+  return categories.filter(({ value }) => value !== SUPPLIES_CATEGORY);
+}

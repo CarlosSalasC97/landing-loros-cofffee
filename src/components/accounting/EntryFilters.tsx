@@ -1,6 +1,6 @@
 import { SelectField, type SelectOption } from "@/components/ui/SelectField";
 import { SubmitButton } from "@/components/ui/SubmitButton";
-import { entryTypeLabels, expenseCategories, expensePaymentMethods } from "@/data/accounting";
+import { entryTypeLabels, expensePaymentMethods } from "@/data/accounting";
 import type { EntryFilterValues } from "@/lib/accounting";
 
 const allOption = (label: string): SelectOption => ({ value: "todos", label });
@@ -9,10 +9,15 @@ const typeOptions = [
   allOption("Todos"),
   ...Object.entries(entryTypeLabels).map(([value, label]) => ({ value, label })),
 ];
-const categoryOptions = [allOption("Todas"), ...expenseCategories];
 const methodOptions = [allOption("Todos"), ...expensePaymentMethods];
 
-export function EntryFilters({ month, filters }: { month: string; filters: EntryFilterValues }) {
+interface EntryFiltersProps {
+  month: string;
+  filters: EntryFilterValues;
+  categories: SelectOption[];
+}
+
+export function EntryFilters({ month, filters, categories }: EntryFiltersProps) {
   return (
     <form method="get" className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <input type="hidden" name="mes" value={month} />
@@ -20,7 +25,7 @@ export function EntryFilters({ month, filters }: { month: string; filters: Entry
       <SelectField
         label="Categoría"
         name="categoria"
-        options={categoryOptions}
+        options={[allOption("Todas"), ...categories]}
         placeholder="Categoría"
         defaultValue={filters.category ?? "todos"}
       />

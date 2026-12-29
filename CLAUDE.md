@@ -73,6 +73,7 @@ Las comandas del panel reutilizan `MenuPicker` y `OrderItemList`, pero guardan e
 - **Capital, traslados y abonos**: la publicidad y el equipo a crédito que se eligen en esa pantalla se guardan como movimientos (`expenseOperations`), no en `operaciones_balance`, para que cuenten en el mes y admitan abonos.
 - **Reportes contables**: diario, mayor, balances y cierre no se guardan; `src/lib/ledger.ts` los calcula por partida doble desde `movimientos_contables`, `costos_insumos` y `operaciones_balance` (capital, equipo, traslados y abonos). Las cuentas y operaciones están en `src/data/ledger.ts`. Efectivo va a Efectivo; SINPE y tarjeta, a Banco; `credito`, a Cuentas por pagar. La ganancia de meses anteriores queda en Utilidades acumuladas.
 - **Pasivos**: los registrados a mano (`pasivos`, abonos en `abonos_pasivos`) son préstamos, impuestos y otras cuentas. Según su origen, el asiento va contra Efectivo o Banco, contra un gasto (resta ganancia ese mes) o contra Utilidades acumuladas (deuda anterior a la app). Se anulan, no se borran, y con abonos vigentes no se pueden anular. Las compras a crédito siguen en `movimientos_contables`.
+- **Categorías de gasto**: las fijas están en `src/data/accounting.ts` y las creadas desde «Registrar gasto» en la tabla `categorias_gasto`; para listarlas se usa `listExpenseCategories`, que une ambas.
 - **Fechas**: "hoy" se calcula en hora de Costa Rica con `src/lib/dates.ts`. Las fechas viajan como texto `YYYY-MM-DD`; usar esas funciones en lugar de `new Date()` directo.
 
 ## Convenciones

@@ -1,8 +1,7 @@
+import type { SelectOption } from "@/components/ui/SelectField";
 import {
   assetCategories,
   entryTypeLabels,
-  expenseCategories,
-  getCategoryLabel,
   getMethodLabel,
   paymentMethods,
   SUPPLIES_CATEGORY,
@@ -45,7 +44,8 @@ export function summarizeMonth(
   operations: BalanceOperation[],
   supplyCost: number,
   inventory: number,
-  liabilityExpenses: Array<{ category: string; amount: number }> = [],
+  liabilityExpenses: Array<{ category: string; amount: number }>,
+  categories: SelectOption[],
 ): MonthSummary {
   const activeOperations = operations.filter((operation) => !operation.isVoided);
   const equipmentSales = sumAmounts(
@@ -76,7 +76,7 @@ export function summarizeMonth(
         amount: sumAmounts(incomes.filter((entry) => entry.paymentMethod === value)),
       }))
       .concat(equipmentSales > 0 ? [{ label: EQUIPMENT_SALE_LABEL, amount: equipmentSales }] : []),
-    expensesByCategory: expenseCategories
+    expensesByCategory: categories
       .map(({ value, label }) => ({
         label,
         amount: sumAmounts(operatingExpenses.filter((entry) => entry.category === value)),
@@ -110,7 +110,7 @@ export function buildEntriesCsv(entries: AccountingEntry[]): string {
     [
       entry.date,
       entryTypeLabels[entry.type],
-      toCsvText(getCategoryLabel(entry.category)),
+      toCsvText(entry.categoryLabel),
       toCsvText(getMethodLabel(entry.paymentMethod)),
       toCsvAmount(entry.amount),
       toCsvText(entry.supplier ?? ""),

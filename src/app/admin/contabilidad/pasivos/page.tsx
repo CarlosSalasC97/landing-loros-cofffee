@@ -5,6 +5,7 @@ import { LiabilityForm } from "@/components/accounting/LiabilityForm";
 import { LiabilityList } from "@/components/accounting/LiabilityList";
 import { LiabilityPaymentForm } from "@/components/accounting/LiabilityPaymentForm";
 import { AdminPageShell } from "@/components/admin/AdminPageShell";
+import { withoutSupplies } from "@/data/liabilities";
 import { OPERATIONS_PATH } from "@/data/ledger";
 import { siteConfig } from "@/data/site";
 import { requireAdmin } from "@/lib/adminAccess";
@@ -13,6 +14,7 @@ import { formatAmount } from "@/lib/format";
 import { sumMoney } from "@/lib/ledger";
 import { getPendingAmount, listOpenLiabilities } from "@/lib/liabilities";
 import { listOpenDebts } from "@/models/balanceModel";
+import { listExpenseCategories } from "@/models/categoryModel";
 import { listLiabilities } from "@/models/liabilityModel";
 
 export const metadata: Metadata = {
@@ -23,7 +25,11 @@ export const metadata: Metadata = {
 export default async function LiabilitiesPage() {
   await requireAdmin();
   const today = getToday();
-  const [liabilities, debts] = await Promise.all([listLiabilities(), listOpenDebts()]);
+  const [liabilities, debts, categories] = await Promise.all([
+    listLiabilities(),
+    listOpenDebts(),
+    listExpenseCategories(),
+  ]);
   const openLiabilities = listOpenLiabilities(liabilities);
   const pendingTotal = sumMoney(openLiabilities.map(getPendingAmount));
   const creditTotal = sumMoney(debts.map(({ pending }) => pending));
@@ -46,7 +52,7 @@ export default async function LiabilitiesPage() {
 
       <section className="flex flex-col gap-4">
         <h2 className="text-[28px]">Registrar pasivo</h2>
-        <LiabilityForm today={today} />
+        <LiabilityForm today={today} categories={withoutSupplies(categories)} />
       </section>
 
       {openLiabilities.length > 0 && (

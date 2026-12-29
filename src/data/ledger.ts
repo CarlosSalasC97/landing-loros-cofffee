@@ -1,4 +1,5 @@
-import { ADVERTISING_CATEGORY, EQUIPMENT_CATEGORY, expenseCategories } from "@/data/accounting";
+import type { SelectOption } from "@/components/ui/SelectField";
+import { ADVERTISING_CATEGORY, EQUIPMENT_CATEGORY } from "@/data/accounting";
 import type { PaymentMethod } from "@/types/accounting";
 import type { Account } from "@/types/ledger";
 
@@ -28,7 +29,7 @@ export function getExpenseAccount(category: string): string {
   return `gasto_${category}`;
 }
 
-export const accounts: Account[] = [
+const fixedAccounts: Account[] = [
   { code: CASH, label: "Efectivo", nature: "activo" },
   { code: BANK, label: "Banco", nature: "activo" },
   { code: "cuentas_por_cobrar", label: "Cuentas por cobrar", nature: "activo" },
@@ -43,10 +44,14 @@ export const accounts: Account[] = [
   { code: SALES_INCOME, label: "Ingresos por ventas", nature: "ingreso" },
   { code: EQUIPMENT_SALE_INCOME, label: `Ingresos por ${EQUIPMENT_SALE_LABEL.toLowerCase()}`, nature: "ingreso" },
   { code: EQUIPMENT_DISPOSAL, label: `Gastos: ${EQUIPMENT_DISPOSAL_LABEL}`, nature: "gasto" },
-  ...expenseCategories.map(
-    ({ value, label }): Account => ({ code: getExpenseAccount(value), label: `Gastos: ${label}`, nature: "gasto" }),
-  ),
 ];
+
+export function buildAccounts(expenseCategories: SelectOption[]): Account[] {
+  const expenseAccounts = expenseCategories.map(
+    ({ value, label }): Account => ({ code: getExpenseAccount(value), label: `Gastos: ${label}`, nature: "gasto" }),
+  );
+  return [...fixedAccounts, ...expenseAccounts];
+}
 
 export interface OperationType {
   value: string;

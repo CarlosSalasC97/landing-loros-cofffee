@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import {
   ACCOUNTING_PATH,
   accountingLimits,
-  expenseCategories,
   expensePaymentMethods,
   paymentMethods,
   SALES_CATEGORY,
@@ -32,6 +31,7 @@ import {
 import { getFixedAssetsValue } from "@/lib/ledger";
 import { createEntries, hasActiveSales, listEntriesUntilMonth, voidEntry } from "@/models/accountingModel";
 import { createOperation, listOperations, voidOperation } from "@/models/balanceModel";
+import { listExpenseCategories } from "@/models/categoryModel";
 import { createSupplyCost, hasActiveSupplyCost, voidSupplyCost } from "@/models/inventoryModel";
 import type { NewAccountingEntry } from "@/types/accounting";
 
@@ -113,7 +113,7 @@ export async function registerExpense(
     "date", "category", "paymentMethod", "amount", "supplier", "receipt", "note", ...supplyLineFields(accountingLimits.purchaseLinesMax),
   ]);
   const amount = parseAmount(values.amount);
-  const category = expenseCategories.find(({ value }) => value === values.category);
+  const category = (await listExpenseCategories()).find(({ value }) => value === values.category);
   const method = expensePaymentMethods.find(({ value }) => value === values.paymentMethod);
 
   if (!isAllowedDate(values.date)) return { error: INVALID_DATE_MESSAGE, values };

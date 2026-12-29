@@ -1,5 +1,6 @@
 import "server-only";
 import type { QueryResultRow } from "pg";
+import { getCategoryLabel } from "@/data/accounting";
 import { query, withTransaction } from "@/lib/db";
 import type {
   Liability,
@@ -20,6 +21,7 @@ interface LiabilityRow extends QueryResultRow {
   monto: string;
   destino: MoneyAccount | null;
   categoria: string | null;
+  categoria_nombre: string | null;
   nota: string | null;
   anulado: boolean;
 }
@@ -46,10 +48,11 @@ function toPayment(row: PaymentRow): LiabilityPayment {
 export async function listLiabilities(): Promise<Liability[]> {
   const [rows, paymentRows] = await Promise.all([
     query<LiabilityRow>(
-      `SELECT id, to_char(fecha, 'YYYY-MM-DD') AS fecha, tipo, origen, acreedor, monto, destino, categoria, nota,
-              anulado_en IS NOT NULL AS anulado
-       FROM pasivos
-       ORDER BY fecha DESC, id DESC`,
+      `SELECT p.id, to_char(p.fecha, 'YYYY-MM-DD') AS fecha, p.tipo, p.origen, p.acreedor, p.monto, p.destino, p.categoria,
+              g.nombre AS categoria_nombre, p.nota, p.anulado_en IS NOT NULL AS anulado
+       FROM pasivos p
+       LEFT JOIN categorias_gasto g ON g.codigo = p.categoria
+       ORDER BY p.fecha DESC, p.id DESC`,
     ),
     query<PaymentRow>(
       `SELECT id, pasivo_id, to_char(fecha, 'YYYY-MM-DD') AS fecha, metodo, monto, anulado_en IS NOT NULL AS anulado
@@ -66,6 +69,7 @@ export async function listLiabilities(): Promise<Liability[]> {
     amount: Number(row.monto),
     destination: row.destino,
     category: row.categoria,
+    categoryLabel: row.categoria && (row.categoria_nombre ?? getCategoryLabel(row.categoria)),
     note: row.nota,
     isVoided: Boolean(row.anulado),
     payments: paymentRows.filter((payment) => payment.pasivo_id === row.id).map(toPayment),

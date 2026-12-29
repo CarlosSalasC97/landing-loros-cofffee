@@ -7,7 +7,7 @@ import { SelectField } from "@/components/ui/SelectField";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { TextField } from "@/components/ui/TextField";
 import { registerOperation, type AccountingFormState } from "@/controllers/accountingController";
-import { accountingLimits, getCategoryLabel } from "@/data/accounting";
+import { accountingLimits } from "@/data/accounting";
 import { DISPOSAL_OPERATION, findExpenseOperation, isDebtPayment, operationOptions } from "@/data/ledger";
 import { formatDay } from "@/lib/dates";
 import { formatAmount } from "@/lib/format";
@@ -15,8 +15,8 @@ import type { Debt } from "@/types/ledger";
 
 const initialState: AccountingFormState = {};
 
-function describeDebt({ date, category, supplier, pending }: Debt): string {
-  const name = [getCategoryLabel(category), supplier].filter(Boolean).join(", ");
+function describeDebt({ date, categoryLabel, supplier, pending }: Debt): string {
+  const name = [categoryLabel, supplier].filter(Boolean).join(", ");
   return `${name} del ${formatDay(date)}: debes ${formatAmount(pending)}`;
 }
 

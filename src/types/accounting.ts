@@ -8,6 +8,7 @@ export interface AccountingEntry {
   date: string;
   type: EntryType;
   category: string;
+  categoryLabel: string;
   paymentMethod: PaymentMethod;
   amount: number;
   supplier: string | null;
