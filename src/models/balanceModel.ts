@@ -2,6 +2,7 @@ import "server-only";
 import type { PoolClient, QueryResultRow } from "pg";
 import { getCategoryLabel } from "@/data/accounting";
 import { query, withTransaction } from "@/lib/db";
+import { inOpenMonth } from "@/models/monthClosureModel";
 import type { BalanceOperation, Debt, NewBalanceOperation } from "@/types/ledger";
 
 interface OperationRow extends QueryResultRow {
@@ -104,8 +105,9 @@ export async function createOperation(operation: NewBalanceOperation, userId: nu
 }
 
 export async function voidOperation(operationId: number, userId: number): Promise<void> {
-  await query("UPDATE operaciones_balance SET anulado_en = NOW(), anulado_por = $1 WHERE id = $2 AND anulado_en IS NULL", [
-    userId,
-    operationId,
-  ]);
+  await query(
+    `UPDATE operaciones_balance SET anulado_en = NOW(), anulado_por = $1
+     WHERE id = $2 AND anulado_en IS NULL AND ${inOpenMonth("fecha")}`,
+    [userId, operationId],
+  );
 }

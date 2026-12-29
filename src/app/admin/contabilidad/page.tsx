@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { EntryFilters } from "@/components/accounting/EntryFilters";
 import { EntryList } from "@/components/accounting/EntryList";
+import { MonthClosure } from "@/components/accounting/MonthClosure";
 import { MonthNav } from "@/components/accounting/MonthNav";
 import { MonthSummaryPanel } from "@/components/accounting/MonthSummaryPanel";
 import { SupplyCostStatus } from "@/components/accounting/SupplyCostStatus";
@@ -12,13 +13,14 @@ import { LIABILITIES_PATH } from "@/data/liabilities";
 import { siteConfig } from "@/data/site";
 import { filterEntries, summarizeMonth } from "@/lib/accounting";
 import { requireAdmin } from "@/lib/adminAccess";
-import { resolveMonth } from "@/lib/dates";
+import { getToday, resolveMonth } from "@/lib/dates";
 import { getLiabilityExpenses } from "@/lib/liabilities";
 import { listEntriesByMonth } from "@/models/accountingModel";
 import { listOperations } from "@/models/balanceModel";
 import { listExpenseCategories } from "@/models/categoryModel";
 import { findSupplyCost, getInventoryValue } from "@/models/inventoryModel";
 import { listLiabilities } from "@/models/liabilityModel";
+import { isMonthClosed } from "@/models/monthClosureModel";
 
 export const metadata: Metadata = {
   title: `Contabilidad | ${siteConfig.name}`,
@@ -49,12 +51,13 @@ export default async function AccountingPage({ searchParams }: AccountingPagePro
     category: pickAllowed(categoria, categories.map(({ value }) => value)),
     paymentMethod: pickAllowed(metodo, expensePaymentMethods.map(({ value }) => value)),
   };
-  const [entries, operations, supplyCost, inventory, liabilities] = await Promise.all([
+  const [entries, operations, supplyCost, inventory, liabilities, isClosed] = await Promise.all([
     listEntriesByMonth(month),
     listOperations(),
     findSupplyCost(month),
     getInventoryValue(month),
     listLiabilities(),
+    isMonthClosed(month),
   ]);
 
   const monthOperations = operations.filter(({ date }) => date.startsWith(month));
@@ -90,7 +93,9 @@ export default async function AccountingPage({ searchParams }: AccountingPagePro
 
       <MonthNav month={month} buildHref={(target) => `${ACCOUNTING_PATH}?mes=${target}`} />
 
-      <SupplyCostStatus month={month} cost={supplyCost} />
+      {month < getToday().slice(0, 7) && <MonthClosure month={month} isClosed={isClosed} />}
+
+      <SupplyCostStatus month={month} cost={supplyCost} isClosed={isClosed} />
       <MonthSummaryPanel
         summary={summarizeMonth(
           entries,
@@ -105,7 +110,7 @@ export default async function AccountingPage({ searchParams }: AccountingPagePro
       <section className="flex flex-col gap-4">
         <h2 className="text-[28px]">Movimientos</h2>
         <EntryFilters key={`${month}-${Object.values(filters).join("-")}`} month={month} filters={filters} categories={categories} />
-        <EntryList entries={filterEntries(entries, filters)} />
+        <EntryList entries={filterEntries(entries, filters)} isClosed={isClosed} />
       </section>
     </AdminPageShell>
   );

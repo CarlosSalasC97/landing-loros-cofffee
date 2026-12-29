@@ -9,6 +9,7 @@ import { getToday } from "@/lib/dates";
 import { getFixedAssetsValue } from "@/lib/ledger";
 import { listEntriesUntilMonth } from "@/models/accountingModel";
 import { listOpenDebts, listOperations } from "@/models/balanceModel";
+import { listClosedMonths } from "@/models/monthClosureModel";
 
 export const metadata: Metadata = {
   title: `Capital, traslados y abonos | ${siteConfig.name}`,
@@ -18,10 +19,11 @@ export const metadata: Metadata = {
 export default async function OperationsPage() {
   await requireAdmin();
   const today = getToday();
-  const [debts, operations, entries] = await Promise.all([
+  const [debts, operations, entries, closedMonths] = await Promise.all([
     listOpenDebts(),
     listOperations(),
     listEntriesUntilMonth(today.slice(0, 7)),
+    listClosedMonths(),
   ]);
   const fixedAssets = getFixedAssetsValue({ entries, operations, supplyCosts: [] }, today);
 
@@ -31,7 +33,7 @@ export default async function OperationsPage() {
       description="Registra aportes, equipo, bajas, depósitos, retiros y pagos de cuentas pendientes."
     >
       <OperationForm today={today} debts={debts} fixedAssets={fixedAssets} />
-      <OperationList operations={operations} />
+      <OperationList operations={operations} closedMonths={closedMonths} />
       <BackToAccountingLink />
     </AdminPageShell>
   );

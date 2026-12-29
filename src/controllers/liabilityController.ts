@@ -4,10 +4,9 @@ import { revalidatePath } from "next/cache";
 import type { AccountingFormState } from "@/controllers/accountingController";
 import { ACCOUNTING_PATH, accountingLimits } from "@/data/accounting";
 import { liabilityOrigins, liabilityTypes, moneyAccounts, withoutSupplies } from "@/data/liabilities";
+import { findDateError } from "@/lib/accountingDates";
 import {
-  INVALID_DATE_MESSAGE,
   INVALID_POSITIVE_AMOUNT_MESSAGE,
-  isAllowedDate,
   parseAmount,
   readRecordId,
 } from "@/lib/accountingFields";
@@ -39,7 +38,8 @@ export async function registerLiability(
   if (!type) return { error: "Elige el tipo de pasivo.", values };
   if (!origin) return { error: "Elige de dónde viene la deuda.", values };
   if (!values.creditor) return { error: "Escribe a quién se le debe.", values };
-  if (!isAllowedDate(values.date)) return { error: INVALID_DATE_MESSAGE, values };
+  const dateError = await findDateError(values.date);
+  if (dateError) return { error: dateError, values };
   if (!amount) return { error: INVALID_POSITIVE_AMOUNT_MESSAGE, values };
   if (values.creditor.length > accountingLimits.supplierMaxLength || values.note.length > accountingLimits.noteMaxLength) {
     return { error: "Acorta el acreedor o la nota.", values };
@@ -86,7 +86,8 @@ export async function registerLiabilityPayment(
   const method = moneyAccounts.find(({ value }) => value === values.method)?.value;
 
   if (!Number.isSafeInteger(liabilityId) || liabilityId <= 0) return { error: "Elige la deuda que vas a abonar.", values };
-  if (!isAllowedDate(values.date)) return { error: INVALID_DATE_MESSAGE, values };
+  const dateError = await findDateError(values.date);
+  if (dateError) return { error: dateError, values };
   if (!amount) return { error: INVALID_POSITIVE_AMOUNT_MESSAGE, values };
   if (!method) return { error: "Elige de dónde sale el dinero.", values };
 

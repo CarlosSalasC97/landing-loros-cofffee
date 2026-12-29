@@ -9,10 +9,9 @@ import {
   SALES_CATEGORY,
   SUPPLIES_CATEGORY,
 } from "@/data/accounting";
+import { CLOSED_MONTH_MESSAGE, findDateError } from "@/lib/accountingDates";
 import {
-  INVALID_DATE_MESSAGE,
   INVALID_POSITIVE_AMOUNT_MESSAGE,
-  isAllowedDate,
   parseAmount,
   readRecordId,
 } from "@/lib/accountingFields";
@@ -33,6 +32,7 @@ import { createEntries, hasActiveSales, listEntriesUntilMonth, voidEntry } from 
 import { createOperation, listOperations, voidOperation } from "@/models/balanceModel";
 import { listExpenseCategories } from "@/models/categoryModel";
 import { createSupplyCost, hasActiveSupplyCost, voidSupplyCost } from "@/models/inventoryModel";
+import { isMonthClosed } from "@/models/monthClosureModel";
 import type { NewAccountingEntry } from "@/types/accounting";
 
 export interface AccountingFormState {
@@ -70,7 +70,8 @@ export async function registerDailySales(
   const { userId } = await requireAdmin();
   const values = readValues(formData, ["date", "note", ...paymentMethods.map(({ value }) => value)]);
 
-  if (!isAllowedDate(values.date)) return { error: INVALID_DATE_MESSAGE, values };
+  const dateError = await findDateError(values.date);
+  if (dateError) return { error: dateError, values };
   if (values.note.length > accountingLimits.noteMaxLength) return { error: "La nota es demasiado larga.", values };
 
   const amounts = paymentMethods.map(({ value }) => ({ method: value, amount: parseAmount(values[value] || "0") }));
@@ -116,7 +117,8 @@ export async function registerExpense(
   const category = (await listExpenseCategories()).find(({ value }) => value === values.category);
   const method = expensePaymentMethods.find(({ value }) => value === values.paymentMethod);
 
-  if (!isAllowedDate(values.date)) return { error: INVALID_DATE_MESSAGE, values };
+  const dateError = await findDateError(values.date);
+  if (dateError) return { error: dateError, values };
   if (!category) return { error: "Elige una categoría.", values };
   if (!amount) return { error: INVALID_POSITIVE_AMOUNT_MESSAGE, values };
   if (!method) return { error: "Elige un método de pago.", values };
@@ -167,6 +169,7 @@ export async function registerSupplyCost(
   if (!amount) return { error: INVALID_POSITIVE_AMOUNT_MESSAGE, values };
 
   try {
+    if (await isMonthClosed(values.month)) return { error: CLOSED_MONTH_MESSAGE, values };
     if (await hasActiveSupplyCost(values.month)) {
       return { error: "Ese mes ya tiene un costo registrado. Anúlalo primero si necesitas corregirlo.", values };
     }
@@ -194,7 +197,8 @@ async function registerPurchase(
 ): Promise<AccountingFormState> {
   const amount = parseAmount(values.amount);
 
-  if (!isAllowedDate(values.date)) return { error: INVALID_DATE_MESSAGE, values };
+  const dateError = await findDateError(values.date);
+  if (dateError) return { error: dateError, values };
   if (!amount) return { error: INVALID_POSITIVE_AMOUNT_MESSAGE, values };
   if (values.supplier.length > accountingLimits.supplierMaxLength || values.note.length > accountingLimits.noteMaxLength) {
     return { error: "Acorta el proveedor o la nota.", values };
@@ -236,7 +240,8 @@ export async function registerOperation(
   if (debtId !== null && (!Number.isSafeInteger(debtId) || debtId <= 0)) {
     return { error: "Elige la cuenta que vas a abonar.", values };
   }
-  if (!isAllowedDate(values.date)) return { error: INVALID_DATE_MESSAGE, values };
+  const dateError = await findDateError(values.date);
+  if (dateError) return { error: dateError, values };
   if (!amount) return { error: INVALID_POSITIVE_AMOUNT_MESSAGE, values };
   if (values.note.length > accountingLimits.noteMaxLength) return { error: "La nota es demasiado larga.", values };
 

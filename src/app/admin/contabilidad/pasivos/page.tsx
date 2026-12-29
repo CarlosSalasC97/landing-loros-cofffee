@@ -16,6 +16,7 @@ import { getPendingAmount, listOpenLiabilities } from "@/lib/liabilities";
 import { listOpenDebts } from "@/models/balanceModel";
 import { listExpenseCategories } from "@/models/categoryModel";
 import { listLiabilities } from "@/models/liabilityModel";
+import { listClosedMonths } from "@/models/monthClosureModel";
 
 export const metadata: Metadata = {
   title: `Pasivos | ${siteConfig.name}`,
@@ -25,10 +26,11 @@ export const metadata: Metadata = {
 export default async function LiabilitiesPage() {
   await requireAdmin();
   const today = getToday();
-  const [liabilities, debts, categories] = await Promise.all([
+  const [liabilities, debts, categories, closedMonths] = await Promise.all([
     listLiabilities(),
     listOpenDebts(),
     listExpenseCategories(),
+    listClosedMonths(),
   ]);
   const openLiabilities = listOpenLiabilities(liabilities);
   const pendingTotal = sumMoney(openLiabilities.map(getPendingAmount));
@@ -64,7 +66,7 @@ export default async function LiabilitiesPage() {
 
       <section className="flex flex-col gap-4">
         <h2 className="text-[28px]">Registrados</h2>
-        <LiabilityList liabilities={liabilities} />
+        <LiabilityList liabilities={liabilities} closedMonths={closedMonths} />
       </section>
       <BackToAccountingLink />
     </AdminPageShell>

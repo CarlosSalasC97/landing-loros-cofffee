@@ -11,7 +11,7 @@ function describeDetails({ supplier, supplies, receipt, note, recordedBy }: Acco
     .join(" · ");
 }
 
-function EntryItem({ entry }: { entry: AccountingEntry }) {
+function EntryItem({ entry, isClosed }: { entry: AccountingEntry; isClosed: boolean }) {
   const isExpense = entry.type === "gasto";
   const category = entry.categoryLabel;
   const amount = formatAmount(entry.amount);
@@ -38,21 +38,21 @@ function EntryItem({ entry }: { entry: AccountingEntry }) {
         {entry.isVoided || entry.hasPayments ? (
           <span className="text-sm font-bold text-muted">{entry.isVoided ? "Anulado" : "Con abonos"}</span>
         ) : (
-          <VoidEntryButton entryId={entry.id} description={`${category} de ${amount}`} />
+          !isClosed && <VoidEntryButton entryId={entry.id} description={`${category} de ${amount}`} />
         )}
       </div>
     </li>
   );
 }
 
-export function EntryList({ entries }: { entries: AccountingEntry[] }) {
+export function EntryList({ entries, isClosed }: { entries: AccountingEntry[]; isClosed: boolean }) {
   if (entries.length === 0) {
     return <p className="text-muted">No hay movimientos para mostrar.</p>;
   }
   return (
     <ul className="rounded-card border-2 border-cream-dark bg-white px-5">
       {entries.map((entry) => (
-        <EntryItem key={entry.id} entry={entry} />
+        <EntryItem key={entry.id} entry={entry} isClosed={isClosed} />
       ))}
     </ul>
   );

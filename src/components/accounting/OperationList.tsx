@@ -6,7 +6,7 @@ import { formatDate } from "@/lib/dates";
 import { formatAmount } from "@/lib/format";
 import type { BalanceOperation } from "@/types/ledger";
 
-function OperationItem({ id, date, operation, amount, note, isVoided }: BalanceOperation) {
+function OperationItem({ id, date, operation, amount, note, isVoided, isClosed }: BalanceOperation & { isClosed: boolean }) {
   const label = findOperationType(operation)?.label ?? operation;
   const formattedAmount = formatAmount(amount);
 
@@ -20,13 +20,18 @@ function OperationItem({ id, date, operation, amount, note, isVoided }: BalanceO
       {isVoided ? (
         <span className="text-sm font-bold text-muted">Anulado</span>
       ) : (
-        <VoidEntryButton entryId={id} action={voidBalanceOperation} description={`${label} de ${formattedAmount}`} />
+        !isClosed && <VoidEntryButton entryId={id} action={voidBalanceOperation} description={`${label} de ${formattedAmount}`} />
       )}
     </li>
   );
 }
 
-export function OperationList({ operations }: { operations: BalanceOperation[] }) {
+interface OperationListProps {
+  operations: BalanceOperation[];
+  closedMonths: string[];
+}
+
+export function OperationList({ operations, closedMonths }: OperationListProps) {
   return (
     <details className="rounded-card border-2 border-cream-dark bg-white px-5">
       <summary className="min-h-12 cursor-pointer content-center font-bold">
@@ -35,7 +40,7 @@ export function OperationList({ operations }: { operations: BalanceOperation[] }
       {operations.length === 0 && <p className="pb-4 text-muted">Aún no hay operaciones.</p>}
       <ul>
         {operations.map((operation) => (
-          <OperationItem key={operation.id} {...operation} />
+          <OperationItem key={operation.id} {...operation} isClosed={closedMonths.includes(operation.date.slice(0, 7))} />
         ))}
       </ul>
     </details>

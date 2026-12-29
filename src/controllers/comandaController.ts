@@ -7,7 +7,9 @@ import { CUSTOMER_NAME_MAX_LENGTH } from "@/data/orderMenu";
 import { SUPPLIES_PATH } from "@/data/supplies";
 import { requireAdmin, requireStaff } from "@/lib/adminAccess";
 import { buildComandaLines, calculateComandaTotal, summarizeDay } from "@/lib/comandas";
+import { CLOSED_MONTH_MESSAGE } from "@/lib/accountingDates";
 import { getToday, isValidDate } from "@/lib/dates";
+import { isMonthClosed } from "@/models/monthClosureModel";
 import { formatAmount } from "@/lib/format";
 import { readField } from "@/lib/formData";
 import { createEntries, hasActiveSales } from "@/models/accountingModel";
@@ -103,6 +105,7 @@ export async function closeDay(_previousState: ComandaState, formData: FormData)
   if (!isValidDate(date) || date > getToday()) return { error: "La fecha no es válida." };
 
   try {
+    if (await isMonthClosed(date.slice(0, 7))) return { error: CLOSED_MONTH_MESSAGE };
     if (await hasActiveSales(date)) return { error: "Ese día ya tiene ventas registradas en Contabilidad." };
     const { collected, collectedTotal } = summarizeDay(date, await listComandasByDate(date));
     if (collectedTotal === 0) return { error: "No hay ventas cobradas ese día." };

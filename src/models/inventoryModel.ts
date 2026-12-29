@@ -3,6 +3,7 @@ import type { PoolClient } from "pg";
 import { SUPPLIES_CATEGORY } from "@/data/accounting";
 import { query } from "@/lib/db";
 import { shiftMonth } from "@/lib/dates";
+import { inOpenMonth } from "@/models/monthClosureModel";
 import type { PurchasedSupply, SupplyCost } from "@/types/accounting";
 import type { MonthlySupplyCost } from "@/types/ledger";
 
@@ -55,7 +56,11 @@ export async function createSupplyCost(month: string, amount: number, userId: nu
 }
 
 export async function voidSupplyCost(costId: number, userId: number): Promise<void> {
-  await query("UPDATE costos_insumos SET anulado_en = NOW(), anulado_por = $1 WHERE id = $2 AND anulado_en IS NULL", [userId, costId]);
+  await query(
+    `UPDATE costos_insumos SET anulado_en = NOW(), anulado_por = $1
+     WHERE id = $2 AND anulado_en IS NULL AND ${inOpenMonth("mes")}`,
+    [userId, costId],
+  );
 }
 
 /** Valor en colones del inventario al terminar el mes: todo lo comprado menos todo lo consumido. */

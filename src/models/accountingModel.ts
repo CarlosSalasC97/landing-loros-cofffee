@@ -4,6 +4,7 @@ import { getCategoryLabel } from "@/data/accounting";
 import { query, withTransaction } from "@/lib/db";
 import { lockEntryWithoutPayments } from "@/models/balanceModel";
 import { addPurchasedSupplies, removePurchasedSupplies } from "@/models/inventoryModel";
+import { inOpenMonth } from "@/models/monthClosureModel";
 import { shiftMonth } from "@/lib/dates";
 import type { AccountingEntry, EntryType, NewAccountingEntry, PaymentMethod } from "@/types/accounting";
 
@@ -101,7 +102,8 @@ export async function voidEntry(entryId: number, userId: number): Promise<boolea
   return withTransaction(async (connection) => {
     if (!(await lockEntryWithoutPayments(connection, entryId))) return false;
     const { rowCount } = await connection.query(
-      "UPDATE movimientos_contables SET anulado_en = NOW(), anulado_por = $1 WHERE id = $2 AND anulado_en IS NULL",
+      `UPDATE movimientos_contables SET anulado_en = NOW(), anulado_por = $1
+       WHERE id = $2 AND anulado_en IS NULL AND ${inOpenMonth("fecha")}`,
       [userId, entryId],
     );
     const isVoided = rowCount === 1;

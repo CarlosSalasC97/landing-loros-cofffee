@@ -175,6 +175,12 @@ CREATE TABLE consumos_insumos (
   costo_unitario NUMERIC(14, 6)
 );
 
+CREATE TABLE meses_cerrados (
+  mes DATE PRIMARY KEY CHECK (EXTRACT(DAY FROM mes) = 1),
+  usuario_id INTEGER NOT NULL REFERENCES usuarios (id),
+  creado_en TIMESTAMP(0) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE INDEX idx_movimientos_cliente ON movimientos_sellos (cliente_id);
 CREATE INDEX idx_contables_fecha ON movimientos_contables (fecha);
 CREATE INDEX idx_compras_movimiento ON compras_insumos (movimiento_id);
@@ -219,5 +225,6 @@ ALTER TABLE abonos_pasivos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE comandas ENABLE ROW LEVEL SECURITY;
 ALTER TABLE comanda_lineas ENABLE ROW LEVEL SECURITY;
 ALTER TABLE consumos_insumos ENABLE ROW LEVEL SECURITY;
+ALTER TABLE meses_cerrados ENABLE ROW LEVEL SECURITY;
 
 COMMIT;

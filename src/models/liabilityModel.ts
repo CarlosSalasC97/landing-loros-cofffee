@@ -2,6 +2,7 @@ import "server-only";
 import type { QueryResultRow } from "pg";
 import { getCategoryLabel } from "@/data/accounting";
 import { query, withTransaction } from "@/lib/db";
+import { inOpenMonth } from "@/models/monthClosureModel";
 import type {
   Liability,
   LiabilityOrigin,
@@ -114,7 +115,7 @@ export async function voidLiability(liabilityId: number, userId: number): Promis
     await connection.query("SELECT id FROM pasivos WHERE id = $1 FOR UPDATE", [liabilityId]);
     await connection.query(
       `UPDATE pasivos SET anulado_en = NOW(), anulado_por = $1
-       WHERE id = $2 AND anulado_en IS NULL
+       WHERE id = $2 AND anulado_en IS NULL AND ${inOpenMonth("fecha")}
          AND NOT EXISTS (SELECT 1 FROM abonos_pasivos WHERE pasivo_id = $2 AND anulado_en IS NULL)`,
       [userId, liabilityId],
     );
@@ -122,8 +123,9 @@ export async function voidLiability(liabilityId: number, userId: number): Promis
 }
 
 export async function voidLiabilityPayment(paymentId: number, userId: number): Promise<void> {
-  await query("UPDATE abonos_pasivos SET anulado_en = NOW(), anulado_por = $1 WHERE id = $2 AND anulado_en IS NULL", [
-    userId,
-    paymentId,
-  ]);
+  await query(
+    `UPDATE abonos_pasivos SET anulado_en = NOW(), anulado_por = $1
+     WHERE id = $2 AND anulado_en IS NULL AND ${inOpenMonth("fecha")}`,
+    [userId, paymentId],
+  );
 }
