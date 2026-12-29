@@ -36,7 +36,7 @@ export default async function LoyaltyCardPage({ params }: CardPageProps) {
 
   return (
     <main className="min-h-screen bg-gradient-to-b from-black to-brown py-10 text-cream">
-      <Container className="flex max-w-[480px] flex-col gap-8">
+      <Container className="flex max-w-[480px]! flex-col gap-8">
         <Link href="/" className="flex items-center gap-3 self-center no-underline" aria-label={`${siteConfig.name}, inicio`}>
           <Image src="/images/logo.png" alt="" width={56} height={51} priority className="h-auto w-12" />
           <span className="font-heading text-2xl">{siteConfig.name}</span>
