@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
+import { SitePage } from "@/components/layout/SitePage";
 import { OrderBuilder } from "@/components/order/OrderBuilder";
-import { Footer } from "@/components/layout/Footer";
-import { Header } from "@/components/layout/Header";
 import { siteConfig } from "@/data/site";
 
 export const metadata: Metadata = {
@@ -11,12 +10,8 @@ export const metadata: Metadata = {
 
 export default function BuildOrderPage() {
   return (
-    <>
-      <Header />
-      <main>
-        <OrderBuilder />
-      </main>
-      <Footer />
-    </>
+    <SitePage>
+      <OrderBuilder />
+    </SitePage>
   );
 }
