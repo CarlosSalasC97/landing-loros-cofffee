@@ -8,14 +8,15 @@ import type { RegisterCardState } from "@/controllers/loyaltyController";
 
 const initialState: RegisterCardState = {};
 
-interface RegisterCardFormProps {
+interface CardFormProps {
   action: (previousState: RegisterCardState, formData: FormData) => Promise<RegisterCardState>;
-  initialName: string;
-  initialPhone: string;
+  initialName?: string;
+  initialPhone?: string;
   submitLabel: string;
+  pendingLabel: string;
 }
 
-export function RegisterCardForm({ action, initialName, initialPhone, submitLabel }: RegisterCardFormProps) {
+export function CardForm({ action, initialName, initialPhone, submitLabel, pendingLabel }: CardFormProps) {
   const [state, formAction, isPending] = useActionState(action, initialState);
   const hasError = Boolean(state.error);
 
@@ -43,7 +44,7 @@ export function RegisterCardForm({ action, initialName, initialPhone, submitLabe
         hasError={hasError}
       />
       <FormError message={state.error} />
-      <SubmitButton isPending={isPending} pendingLabel="Creando tu tarjeta…" className="mt-1">
+      <SubmitButton isPending={isPending} pendingLabel={pendingLabel} className="mt-1">
         {submitLabel}
       </SubmitButton>
     </form>

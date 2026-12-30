@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { useEffect } from "react";
-import { RegisterCardForm } from "@/components/loyalty/RegisterCardForm";
+import { CardForm } from "@/components/loyalty/CardForm";
 import { Container } from "@/components/ui/Container";
 import { registerCard, type RegisterCardState } from "@/controllers/loyaltyController";
 import { loyaltyProgram } from "@/data/loyalty";
@@ -70,11 +70,12 @@ export function CardSignupStep({ customer, onContinue, onBack }: CardSignupStepP
               {loyaltyProgram.welcomeStamps} sellos de regalo.
             </p>
           </div>
-          <RegisterCardForm
+          <CardForm
             action={register}
             initialName={customer.name}
             initialPhone={customer.phone}
             submitLabel="Registrar y continuar"
+            pendingLabel="Creando tu tarjeta…"
           />
           <button
             type="button"

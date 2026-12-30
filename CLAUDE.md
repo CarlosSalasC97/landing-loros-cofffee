@@ -43,6 +43,13 @@ Los formularios son Client Components con `useActionState`; `values` devuelve lo
 - Cada Server Action y route handler del panel debe verificar el acceso por su cuenta: `requireStaff()` o `getSession()` para cualquier usuario del personal, `requireAdmin()` para lo exclusivo del rol `admin`, como contabilidad y el cierre de comandas (`src/lib/adminAccess.ts`).
 - Para agregar una página al panel: crear la ruta en `src/app/admin`, usar `AdminPageShell` y sumarla a `src/data/adminNav.ts`. `adminOnly` solo afecta al menú; la página necesita además `requireAdmin()`.
 
+### Seguridad
+
+- Leer los campos siempre con `readField` (`src/lib/formData.ts`), que quita caracteres de control, y pasar los valores al SQL solo como parámetros.
+- El login y las tarjetas limitan los intentos por IP y por usuario o teléfono (`src/lib/rateLimit.ts`, límites en `src/data/security.ts`, tabla `intentos_acceso`). Si el contador falla, deja pasar.
+- El teléfono solo no abre una tarjeta: el nombre debe coincidir (`namesMatch`).
+- Las cabeceras y la CSP están en `next.config.ts`; un iframe, imagen o servicio externo nuevo debe agregarse ahí.
+
 ### Dos catálogos y una tabla de productos
 
 Son independientes; cambiar uno no actualiza los otros:
@@ -53,7 +60,7 @@ Son independientes; cambiar uno no actualiza los otros:
 
 ### Arma tu pedido
 
-Primero pide nombre y teléfono y revisa si hay tarjeta (`rememberExistingCard`, que la guarda en la cookie y solo devuelve sí o no); sin tarjeta, el cliente la registra ahí mismo antes de ver el menú. Es el único lugar donde se registran tarjetas: `/tarjeta` solo redirige. Si la base falla, sigue al menú: una falla nunca frena un pedido. Lo demás funciona en el cliente: el carrito vive en `sessionStorage` (`src/lib/orderStore.ts`, con `useSyncExternalStore`), los precios se calculan en `src/lib/order.ts` y el pedido se envía como mensaje de WhatsApp. No se guarda en la base de datos.
+Primero pide nombre y teléfono y revisa si hay tarjeta (`rememberExistingCard`, que la guarda en la cookie si el nombre coincide y solo devuelve sí o no); sin tarjeta, el cliente la registra ahí mismo antes de ver el menú. Es el único lugar donde se registran tarjetas: `/tarjeta` abre la tarjeta recordada en la cookie o, si no hay, la busca por nombre y teléfono (`lookUpCard`; basta una palabra del nombre en común). Si la base falla, sigue al menú: una falla nunca frena un pedido. Lo demás funciona en el cliente: el carrito vive en `sessionStorage` (`src/lib/orderStore.ts`, con `useSyncExternalStore`), los precios se calculan en `src/lib/order.ts` y el pedido se envía como mensaje de WhatsApp. No se guarda en la base de datos.
 
 Las comandas del panel reutilizan `MenuPicker` y `OrderItemList`, pero guardan el carrito en estado local para no mezclarlo con el pedido público.
 

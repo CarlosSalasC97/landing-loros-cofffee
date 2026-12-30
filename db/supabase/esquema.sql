@@ -181,6 +181,13 @@ CREATE TABLE meses_cerrados (
   creado_en TIMESTAMP(0) NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Límite de intentos del login y de las tarjetas. La clave es un HMAC, no guarda IP ni teléfonos.
+CREATE TABLE intentos_acceso (
+  clave CHAR(64) PRIMARY KEY,
+  intentos INTEGER NOT NULL,
+  vence_en TIMESTAMPTZ NOT NULL
+);
+
 -- Va aparte porque `comandas` se crea después de `movimientos_sellos`.
 ALTER TABLE movimientos_sellos ADD COLUMN comanda_id INTEGER UNIQUE REFERENCES comandas (id);
 
@@ -229,5 +236,6 @@ ALTER TABLE comandas ENABLE ROW LEVEL SECURITY;
 ALTER TABLE comanda_lineas ENABLE ROW LEVEL SECURITY;
 ALTER TABLE consumos_insumos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE meses_cerrados ENABLE ROW LEVEL SECURITY;
+ALTER TABLE intentos_acceso ENABLE ROW LEVEL SECURITY;
 
 COMMIT;

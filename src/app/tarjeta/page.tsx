@@ -1,11 +1,24 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { ORDER_PAGE_PATH } from "@/data/site";
+import { SitePage } from "@/components/layout/SitePage";
+import { CardLookup } from "@/components/loyalty/CardLookup";
+import { siteConfig } from "@/data/site";
 import { getRememberedCardCode } from "@/lib/cardCookie";
 import { findCardByCode } from "@/models/loyaltyCardModel";
 
-// Se conserva como redirección para que los enlaces y códigos QR ya compartidos sigan funcionando.
-export default async function LoyaltyLandingPage() {
+export const metadata: Metadata = {
+  title: `Mi tarjeta | ${siteConfig.name}`,
+  description: "Consulta los sellos de tu tarjeta de lealtad.",
+};
+
+export default async function CardLookupPage() {
   const rememberedCardCode = await getRememberedCardCode();
   const rememberedCard = rememberedCardCode ? await findCardByCode(rememberedCardCode) : null;
-  redirect(rememberedCard ? `/tarjeta/${rememberedCard.code}` : ORDER_PAGE_PATH);
+  if (rememberedCard) redirect(`/tarjeta/${rememberedCard.code}`);
+
+  return (
+    <SitePage>
+      <CardLookup />
+    </SitePage>
+  );
 }

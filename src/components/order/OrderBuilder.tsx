@@ -22,7 +22,7 @@ export function OrderBuilder() {
 
   const confirmCustomer = async (confirmed: Customer) => {
     // Una falla de la base o de la red nunca debe frenar una venta: ante la duda se sigue al menú.
-    const isRegistered = await rememberExistingCard(confirmed.phone).catch(() => true);
+    const isRegistered = await rememberExistingCard(confirmed).catch(() => true);
     setCustomer(confirmed);
     setStep(isRegistered ? "menu" : "registro");
   };

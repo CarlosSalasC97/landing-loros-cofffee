@@ -8,6 +8,7 @@ import { Container } from "@/components/ui/Container";
 import { signOutOfCard } from "@/controllers/loyaltyController";
 import { loyaltyProgram } from "@/data/loyalty";
 import { siteConfig } from "@/data/site";
+import { firstName } from "@/lib/names";
 import { formatPhone } from "@/lib/phone";
 import { findCardByCode, listCardMovements } from "@/models/loyaltyCardModel";
 
@@ -18,10 +19,6 @@ export const metadata: Metadata = {
 
 interface CardPageProps {
   params: Promise<{ codigo: string }>;
-}
-
-function firstName(fullName: string): string {
-  return fullName.split(/\s+/)[0];
 }
 
 export default async function LoyaltyCardPage({ params }: CardPageProps) {

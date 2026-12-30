@@ -1,13 +1,22 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { ORDER_PAGE_PATH } from "@/data/site";
+import { TOO_MANY_ATTEMPTS_MESSAGE } from "@/data/security";
 import { forgetCard, rememberCard } from "@/lib/cardCookie";
 import { isDuplicateError } from "@/lib/db";
 import { readField } from "@/lib/formData";
+import { namesMatch } from "@/lib/names";
 import { normalizePhone } from "@/lib/phone";
+import { getClientIp, isRateLimited } from "@/lib/rateLimit";
 import { getSession } from "@/lib/session";
-import { addPurchaseStamp, createCard, findCardByPhone, redeemReward, undoMovement } from "@/models/loyaltyCardModel";
+import {
+  addPurchaseStamp,
+  createCard,
+  findCardByPhone,
+  redeemReward,
+  undoMovement,
+  type LoyaltyCard,
+} from "@/models/loyaltyCardModel";
 import type { Customer } from "@/types/order";
 
 export interface RegisterCardState {
@@ -21,17 +30,37 @@ export interface RegisterCardState {
 const MIN_NAME_LENGTH = 2;
 const MAX_NAME_LENGTH = 100;
 const ADMIN_PATH = "/admin";
+const CARD_PATH = "/tarjeta";
+const INVALID_PHONE_ERROR = "Escribe un número de celular de 8 dígitos.";
 
-async function findOrCreateCardCode(name: string, phone: string): Promise<string> {
+async function isCardAccessLimited(phone: string): Promise<boolean> {
+  const [isIpLimited, isPhoneLimited] = await Promise.all([
+    isRateLimited("cardByIp", await getClientIp()),
+    isRateLimited("cardByPhone", phone),
+  ]);
+  return isIpLimited || isPhoneLimited;
+}
+
+/** El teléfono solo no basta para abrir una tarjeta: mostraría el nombre y las compras de otra persona. */
+async function rememberOwnCard(card: LoyaltyCard, name: string): Promise<boolean> {
+  if (!namesMatch(name, card.name)) return false;
+  await rememberCard(card.code);
+  return true;
+}
+
+async function rememberOrCreateCard(name: string, phone: string): Promise<void> {
   const existingCard = await findCardByPhone(phone);
-  if (existingCard) return existingCard.code;
+  if (existingCard) {
+    await rememberOwnCard(existingCard, name);
+    return;
+  }
   try {
-    return await createCard(name, phone);
+    await rememberCard(await createCard(name, phone));
   } catch (error) {
     // Dos registros simultáneos con el mismo teléfono: el segundo choca con la clave única y reutiliza la tarjeta creada.
     const cardCreatedMeanwhile = isDuplicateError(error) ? await findCardByPhone(phone) : null;
-    if (cardCreatedMeanwhile) return cardCreatedMeanwhile.code;
-    throw error;
+    if (!cardCreatedMeanwhile) throw error;
+    await rememberOwnCard(cardCreatedMeanwhile, name);
   }
 }
 
@@ -44,11 +73,15 @@ export async function registerCard(_previousState: RegisterCardState, formData: 
     return { error: "Escribe tu nombre.", name, phone: rawPhone };
   }
   if (!phone) {
-    return { error: "Escribe un número de celular de 8 dígitos.", name, phone: rawPhone };
+    return { error: INVALID_PHONE_ERROR, name, phone: rawPhone };
+  }
+
+  if (await isCardAccessLimited(phone)) {
+    return { error: TOO_MANY_ATTEMPTS_MESSAGE, name, phone: rawPhone, canContinue: true };
   }
 
   try {
-    await rememberCard(await findOrCreateCardCode(name, phone));
+    await rememberOrCreateCard(name, phone);
     return { registeredCard: { name, phone } };
   } catch (error) {
     console.error("Error al crear la tarjeta:", error);
@@ -56,17 +89,46 @@ export async function registerCard(_previousState: RegisterCardState, formData: 
   }
 }
 
-export async function rememberExistingCard(phone: string): Promise<boolean> {
+export async function rememberExistingCard({ name, phone }: Customer): Promise<boolean> {
   const normalizedPhone = normalizePhone(phone);
-  const card = normalizedPhone ? await findCardByPhone(normalizedPhone) : null;
+  if (!normalizedPhone) return false;
+  // Con el límite agotado se responde que sí: el pedido sigue al menú y no se revela si hay tarjeta.
+  if (await isCardAccessLimited(normalizedPhone)) return true;
+  const card = await findCardByPhone(normalizedPhone);
   if (!card) return false;
-  await rememberCard(card.code);
+  await rememberOwnCard(card, name);
   return true;
+}
+
+export async function lookUpCard(_previousState: RegisterCardState, formData: FormData): Promise<RegisterCardState> {
+  const name = readField(formData, "name");
+  const rawPhone = readField(formData, "phone");
+  const phone = normalizePhone(rawPhone);
+
+  if (!name) return { error: "Escribe tu nombre.", name, phone: rawPhone };
+  if (!phone) return { error: INVALID_PHONE_ERROR, name, phone: rawPhone };
+
+  if (await isCardAccessLimited(phone)) return { error: TOO_MANY_ATTEMPTS_MESSAGE, name, phone: rawPhone };
+
+  let card: LoyaltyCard | null;
+  try {
+    card = await findCardByPhone(phone);
+  } catch (error) {
+    console.error("Error al consultar la tarjeta:", error);
+    return { error: "No pudimos consultar tu tarjeta. Intenta de nuevo.", name, phone: rawPhone };
+  }
+
+  // El mismo mensaje en ambos casos, para no revelar qué teléfonos tienen tarjeta.
+  if (!card || !(await rememberOwnCard(card, name))) {
+    return { error: "No encontramos una tarjeta con ese nombre y teléfono.", name, phone: rawPhone };
+  }
+
+  redirect(`${CARD_PATH}/${card.code}`);
 }
 
 export async function signOutOfCard(): Promise<void> {
   await forgetCard();
-  redirect(ORDER_PAGE_PATH);
+  redirect(CARD_PATH);
 }
 
 async function requireStaffUserId(): Promise<number> {
